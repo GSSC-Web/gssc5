@@ -98,27 +98,23 @@ test("GSSC-BLLR-456 authenticated upload stores by user cuid and returns that cu
 // @relation(GSSC-BLLR-456, scope=range_end, role=Test)
 
 // @relation(GSSC-BLLR-458, scope=range_start, role=Test)
-test("GSSC-BLLR-458 upload for same user cuid overwrites existing photo", async () => {
+test("GSSC-BLLR-458 replacement for the same user cuid overwrites the photo and deletes the prior Account Photo entry", async () => {
   const first = await uploadPhoto(memberTok, "first-bytes", memberId);
   expect(first.status).toBe(200);
   const second = await uploadPhoto(memberTok, "second-bytes", memberId);
   expect(second.status).toBe(200);
-  const body = (await second.json()) as { cuid: string; path: string };
-  expect(body.cuid).toBe(memberId);
+  const overwritten = (await second.json()) as { cuid: string; path: string };
+  expect(overwritten.cuid).toBe(memberId);
   const prisma = getPrisma(loadConfig().DATABASE_URL);
   const folderId = await ensureAccountPhotosFolder();
   const rows = await prisma.storedFileEntry.findMany({
     where: { name: memberId, parentId: folderId, kind: "file", deletedAt: null },
   });
   expect(rows.length).toBe(1);
-  const got = await getPhoto(memberId, memberTok);
-  expect(got.status).toBe(200);
-  expect(await got.text()).toBe("second-bytes");
-});
+  const overwrittenPhoto = await getPhoto(memberId, memberTok);
+  expect(overwrittenPhoto.status).toBe(200);
+  expect(await overwrittenPhoto.text()).toBe("second-bytes");
 
-test("GSSC-BLLR-458 replacement deletes prior Account Photo file entry", async () => {
-  const prisma = getPrisma(loadConfig().DATABASE_URL);
-  const folderId = await ensureAccountPhotosFolder();
   const legacy = await prisma.storedFileEntry.create({
     data: {
       name: "legacy-face.png",
@@ -145,6 +141,8 @@ test("GSSC-BLLR-458 replacement deletes prior Account Photo file entry", async (
 
   const replacement = await uploadPhoto(memberTok, "replacement-bytes", memberId);
   expect(replacement.status).toBe(200);
+  const stored = (await replacement.json()) as { cuid: string };
+  expect(stored.cuid).toBe(memberId);
 
   const retired = await prisma.storedFileEntry.findUnique({ where: { id: legacy.id } });
   expect(retired?.deletedAt).not.toBeNull();
@@ -165,8 +163,6 @@ test("GSSC-BLLR-458 replacement deletes prior Account Photo file entry", async (
   const got = await getPhoto(memberId, memberTok);
   expect(got.status).toBe(200);
   expect(await got.text()).toBe("replacement-bytes");
-
-  // Soft-deleted prior is gone; session still loads the replacement for the owner.
   expect((await getPhoto(legacy.id, memberTok)).status).toBe(404);
 });
 // @relation(GSSC-BLLR-458, scope=range_end, role=Test)
