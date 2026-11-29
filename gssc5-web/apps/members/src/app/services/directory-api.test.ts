@@ -29,7 +29,7 @@ test('directoryIsDeleted accepts string, Date, and number markers', () => {
 });
 
 
-// @relation(GSSC-MLLR-228, GSSC-MLLR-768, scope=range_start, role=Test)
+// @relation(GSSC-MLLR-768, scope=range_start, role=Test)
 test('GSSC-MLLR-768 Directory Card Name From Name Parts', () => {
   const named = {
     cuid: 'u1',
@@ -56,4 +56,4 @@ test('GSSC-MLLR-768 Directory Card Name From Name Parts', () => {
   expect(directoryHasUsableName(emptyName)).toBe(false);
   expect(directoryHasUsableName({ firstName: 'Ada' })).toBe(true);
 });
-// @relation(GSSC-MLLR-228, GSSC-MLLR-768, scope=range_end, role=Test)
+// @relation(GSSC-MLLR-768, scope=range_end, role=Test)

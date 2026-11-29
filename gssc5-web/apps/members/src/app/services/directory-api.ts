@@ -78,12 +78,12 @@ export function toDirectoryQuery(
 
 /** Display name from projected First/Middle/Last only (never Username). */
 export function directoryDisplayName(entry: AccountRecord): string {
-  // @relation(GSSC-MLLR-228, GSSC-MLLR-768, scope=range_start, role=Implementation)
+  // @relation(GSSC-MLLR-768, scope=range_start, role=Implementation)
   return [entry.firstName, entry.middleName, entry.lastName]
     .map((part) => part?.trim() ?? '')
     .filter((part) => part.length > 0)
     .join(' ');
-  // @relation(GSSC-MLLR-228, GSSC-MLLR-768, scope=range_end, role=Implementation)
+  // @relation(GSSC-MLLR-768, scope=range_end, role=Implementation)
 }
 
 /** True when First/Middle/Last compose a non-empty directory name. */
@@ -145,13 +145,13 @@ export function toContactRowContents(entry: AccountRecord): ContactRowContents {
   // @relation(GSSC-MLLR-661, scope=range_start, role=Implementation)
   const positions = lintPositionSegments(entry.position);
   // @relation(GSSC-MLLR-661, scope=range_end, role=Implementation)
-  // @relation(GSSC-MLLR-228, GSSC-MLLR-768, scope=range_start, role=Implementation)
+  // @relation(GSSC-MLLR-768, scope=range_start, role=Implementation)
   return {
     displayName: directoryDisplayName(entry),
     ...(positions.length > 0 ? { positions } : {}),
     methods: directoryContactMethods(entry),
   };
-  // @relation(GSSC-MLLR-228, GSSC-MLLR-768, scope=range_end, role=Implementation)
+  // @relation(GSSC-MLLR-768, scope=range_end, role=Implementation)
 }
 
 /** Resolved account photo URL for a directory list entry, or null for silhouette. */
