@@ -1,4 +1,4 @@
-import { mkdir, unlink } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import path from "node:path";
 
 import { loadConfig } from "../config";
@@ -42,12 +42,12 @@ export async function writeStoredBytes(
 }
 // @relation(GSSC-BLLR-508, scope=range_end, role=Implementation)
 
-/** Remove bytes for a storage key when present; missing files are not an error. */
+/** Remove bytes for a storage key when present; missing files are not an error (GSSC5-173). */
 export async function removeStoredBytes(storageKey: string): Promise<boolean> {
   const absolute = absoluteStoragePath(storageKey);
   if (absolute === null) return false;
   try {
-    await unlink(absolute);
+    await Bun.file(absolute).delete();
     return true;
   } catch (error: unknown) {
     if (
