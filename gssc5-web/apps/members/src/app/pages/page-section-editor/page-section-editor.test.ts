@@ -1,6 +1,16 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { nativeElement, textContent } from '../../../test-harness';
+import { routes } from '../../app.routes';
 import { EditorSession } from '../../services/editor-session/editor-session';
+import { eventsApi, type EventRecord } from '../../services/events-api';
+import { memberSessionApi } from '../../services/member-session';
+import {
+  AnnouncementsApiToken,
+  AnnouncementsEditorPage,
+  type AnnouncementsApi,
+} from '../announcements-editor/announcements-editor';
+import { EventsPage } from '../events/events';
 import {
   SECTION_CREATE,
   SECTION_DELETE_BY_CUID,
@@ -123,6 +133,100 @@ function defaultHarness(overrides?: Partial<Harness>): Harness {
     },
     ...overrides,
     deleted,
+  };
+}
+
+const idleEvent: EventRecord = {
+  cuid: 'evt_idle',
+  name: 'Idle Meeting',
+  month: 6,
+  day: 1,
+  year: 2099,
+  announcementStartMonth: 6,
+  announcementStartDay: 1,
+  announcementStartYear: 2099,
+  time: '19:00',
+  duration: '1h',
+  location: 'Hall',
+  isPublic: true,
+  pageDataCuid: 'pd_idle',
+  header: 'Idle Meeting',
+  body: 'Details',
+  resources: [],
+  startMonth: 6,
+  startDay: 1,
+  startYear: 2099,
+  endMonth: 6,
+  endDay: 1,
+  endYear: 2099,
+  imageFile: null,
+  imagePosition: null,
+};
+
+function idleAnnouncementsApi(): AnnouncementsApi {
+  return {
+    list: async () => [],
+    get: async () => null,
+    create: async () => ({ ok: false as const, status: 500 }),
+    update: async () => ({ ok: false as const, status: 500 }),
+    remove: async () => ({ ok: false as const, status: 500 }),
+    listTemplates: async () => [],
+    getTemplate: async () => null,
+  };
+}
+
+async function setupAnnouncements() {
+  TestBed.resetTestingModule();
+  await TestBed.configureTestingModule({
+    imports: [AnnouncementsEditorPage],
+    providers: [
+      EditorSession,
+      { provide: AnnouncementsApiToken, useValue: idleAnnouncementsApi() },
+    ],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(AnnouncementsEditorPage);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  return { fixture, root: nativeElement(fixture) };
+}
+
+async function setupEventsIdle(): Promise<{
+  fixture: ReturnType<typeof TestBed.createComponent<EventsPage>>;
+  root: HTMLElement;
+  restore: () => void;
+}> {
+  const originals = {
+    challenge: memberSessionApi.challenge,
+    list: eventsApi.list,
+  };
+  const ok = (data: unknown) => ({
+    data,
+    error: null,
+    response: new Response(null, { status: 200 }),
+    status: 200,
+    headers: new Headers(),
+  });
+  memberSessionApi.challenge = (async () =>
+    ok({ status: 'invalid' })) as typeof memberSessionApi.challenge;
+  eventsApi.list = (async () => ok([idleEvent])) as typeof eventsApi.list;
+
+  TestBed.resetTestingModule();
+  await TestBed.configureTestingModule({
+    imports: [EventsPage],
+    providers: [provideRouter(routes), EditorSession],
+  }).compileComponents();
+  const fixture = TestBed.createComponent(EventsPage);
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
+  return {
+    fixture,
+    root: nativeElement(fixture),
+    restore: () => {
+      memberSessionApi.challenge = originals.challenge;
+      eventsApi.list = originals.list;
+    },
   };
 }
 
@@ -753,12 +857,45 @@ test('GSSC-MLLR-686 Unified Form Fields Lexical', async () => {
 
 // @relation(GSSC-MLLR-687, scope=range_start, role=Test)
 test('GSSC-MLLR-687 Kind Chrome Semantic', async () => {
-  const { root } = await setup();
-  expect(textContent(root, '.gssc-page-section-editor__title')).toContain('Page');
-  expect(textContent(root, '.gssc-page-section-editor__lead')).toContain('Browse sections');
-  expect(textContent(root, '[data-slot="editor-status"]')).toContain(
-    'Select a section or create a new one',
+  const sections = await setup();
+  expect(textContent(sections.root, '.gssc-page-section-editor__title')).toBe(
+    'Page & Section Content',
   );
+  expect(textContent(sections.root, '.gssc-page-section-editor__lead')).toContain('Browse sections');
+  expect(textContent(sections.root, '.gssc-page-section-editor__lead')).toContain('edit');
+  expect(sections.root.querySelector('[data-slot="editor-status"]')).toBeTruthy();
+  await selectSection(sections.fixture, 'sec-a');
+  expect(sections.root.querySelector('[data-slot="editor-status"]')).toBeTruthy();
+
+  const announcements = await setupAnnouncements();
+  expect(textContent(announcements.root, '.gssc-announcements-editor-page__title')).toBe(
+    'Announcements',
+  );
+  expect(textContent(announcements.root, '.gssc-announcements-editor-page__lead')).toContain(
+    'Browse announcements',
+  );
+  expect(textContent(announcements.root, '.gssc-announcements-editor-page__lead')).toContain('edit');
+  const announcementStatus = '[data-slot="announcements-editor-status"]';
+  expect(announcements.root.querySelector(announcementStatus)).toBeTruthy();
+  announcements.root.querySelector<HTMLButtonElement>('.gssc-announcement-catalog__create')!.click();
+  announcements.fixture.detectChanges();
+  await announcements.fixture.whenStable();
+  expect(announcements.root.querySelector(announcementStatus)).toBeTruthy();
+
+  const events = await setupEventsIdle();
+  try {
+    expect(textContent(events.root, '.gssc-events-page__title')).toBe('Events');
+    expect(textContent(events.root, '.gssc-events-page__lead')).toContain('Browse events');
+    expect(textContent(events.root, '.gssc-events-page__lead')).toContain('edit');
+    const eventStatus = '[data-slot="events-status"]';
+    expect(events.root.querySelector(eventStatus)).toBeTruthy();
+    events.root.querySelector<HTMLButtonElement>('.gssc-events-catalog__entry-button')!.click();
+    events.fixture.detectChanges();
+    await events.fixture.whenStable();
+    expect(events.root.querySelector(eventStatus)).toBeTruthy();
+  } finally {
+    events.restore();
+  }
 });
 // @relation(GSSC-MLLR-687, scope=range_end, role=Test)
 
@@ -796,10 +933,24 @@ test('GSSC-MLLR-689 Kind Chrome Lexical', async () => {
 
 // @relation(GSSC-MLLR-690, scope=range_start, role=Test)
 test('GSSC-MLLR-690 Idle Disclaimer Semantic', async () => {
-  const { root } = await setup();
-  expect(textContent(root, '[data-slot="editor-status"]')).toBe(
+  const sections = await setup();
+  expect(textContent(sections.root, '[data-slot="editor-status"]')).toBe(
     'Select a section or create a new one.',
   );
+
+  const announcements = await setupAnnouncements();
+  expect(textContent(announcements.root, '[data-slot="announcements-editor-status"]')).toBe(
+    'Select an announcement or create a new one.',
+  );
+
+  const events = await setupEventsIdle();
+  try {
+    expect(textContent(events.root, '[data-slot="events-status"]')).toBe(
+      'Select an event or create a new one.',
+    );
+  } finally {
+    events.restore();
+  }
 });
 // @relation(GSSC-MLLR-690, scope=range_end, role=Test)
 

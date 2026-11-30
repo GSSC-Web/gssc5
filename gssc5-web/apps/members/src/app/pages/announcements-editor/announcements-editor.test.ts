@@ -516,21 +516,6 @@ test('GSSC-MLLR-307 Persistence Feedback', async () => {
 });
 // @relation(GSSC-MLLR-307, scope=range_end, role=Test)
 
-// @relation(GSSC-MLLR-687, GSSC-MLLR-690, scope=range_start, role=Test)
-test('GSSC-MLLR-687/690 Announcements intro and idle disclaimer', async () => {
-  const { root } = await setupPage(createMockApi({}));
-  expect(textContent(root, '.gssc-announcements-editor-page__lead')).toContain(
-    'Browse announcements',
-  );
-  expect(textContent(root, '[data-slot="announcements-editor-status"]')).toBe(
-    'Select an announcement or create a new one.',
-  );
-  const title = root.querySelector('.gssc-announcements-editor-page__title')!;
-  expect(title.className).toContain('text-[1.75em]');
-  expect(title.className).toContain('font-semibold');
-});
-// @relation(GSSC-MLLR-687, GSSC-MLLR-690, scope=range_end, role=Test)
-
 // @relation(GSSC-MLLR-745, scope=range_start, role=Test)
 test('GSSC-MLLR-745 Semantic announcement delete removes via control', async () => {
   const api = createMockApi({
