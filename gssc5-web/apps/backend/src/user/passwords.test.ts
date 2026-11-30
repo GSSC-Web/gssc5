@@ -240,7 +240,9 @@ test("GSSC-BLLR-248 Password Change Differs From History", async () => {
     password = next;
     token = (await establishedLogin(backend, { username: "regular-member", password })) ?? "";
   }
+  const before = await currentHash();
   expect((await changePassword(token, password, STRONG_NEXT)).status).toBe(422);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-248, scope=range_end, role=Test)
 
@@ -264,32 +266,32 @@ test("GSSC-BLLR-230 Password Minimum Length Configuration", async () => {
 
 // @relation(GSSC-BLLR-249, scope=range_start, role=Test)
 test("GSSC-BLLR-249 Password Minimum Length", async () => {
-  expect(passwordMeetsRules("Abcde1!", 8)).toBe(false);
   setEnv("PASSWORD_MIN_LENGTH", "10");
   const token = await loginRegular();
+  const before = await currentHash();
   expect((await changePassword(token, STRONG, "Abcde1!")).status).toBe(422);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-249, scope=range_end, role=Test)
 
 // @relation(GSSC-BLLR-250, scope=range_start, role=Test)
 test("GSSC-BLLR-250 Password Required Character Classes", async () => {
-  expect(passwordMeetsRules("abcdefgh1!", 8)).toBe(false);
-  expect(passwordMeetsRules("ABCDEFGH1!", 8)).toBe(false);
-  expect(passwordMeetsRules("Abcdefgh!", 8)).toBe(false);
-  expect(passwordMeetsRules("Abcdefgh1", 8)).toBe(false);
   const token = await loginRegular();
+  const before = await currentHash();
   expect((await changePassword(token, STRONG, "abcdefgh1!")).status).toBe(422);
   expect((await changePassword(token, STRONG, "ABCDEFGH1!")).status).toBe(422);
   expect((await changePassword(token, STRONG, "Abcdefgh!")).status).toBe(422);
   expect((await changePassword(token, STRONG, "Abcdefgh1")).status).toBe(422);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-250, scope=range_end, role=Test)
 
 // @relation(GSSC-BLLR-251, scope=range_start, role=Test)
 test("GSSC-BLLR-251 Password Allowed Characters", async () => {
-  expect(passwordMeetsRules("Abcdef1!\u00a3", 8)).toBe(false);
   const token = await loginRegular();
+  const before = await currentHash();
   expect((await changePassword(token, STRONG, "Abcdef1!\u00a3")).status).toBe(422);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-251, scope=range_end, role=Test)
 
@@ -504,6 +506,7 @@ test("GSSC-BLLR-240 Password Recovery Inputs", async () => {
 
 // @relation(GSSC-BLLR-254, scope=range_start, role=Test)
 test("GSSC-BLLR-254 Unknown Recovery Token Forbidden", async () => {
+  const before = await currentHash();
   expect(
     (
       await postJsonResponse(backend, "/password/recover", {
@@ -513,6 +516,7 @@ test("GSSC-BLLR-254 Unknown Recovery Token Forbidden", async () => {
       })
     ).status,
   ).toBe(403);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-254, scope=range_end, role=Test)
 
@@ -523,6 +527,7 @@ test("GSSC-BLLR-255 Expired Recovery Token Forbidden", async () => {
   setEnv("PASSWORD_RECOVERY_LIFETIME_DAYS", "1");
   const recoveryToken = await requestRecovery("regular@example.com");
   setSystemTime(new Date(start.getTime() + DAY_MS));
+  const before = await currentHash();
   expect(
     (
       await postJsonResponse(backend, "/password/recover", {
@@ -532,12 +537,14 @@ test("GSSC-BLLR-255 Expired Recovery Token Forbidden", async () => {
       })
     ).status,
   ).toBe(403);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-255, scope=range_end, role=Test)
 
 // @relation(GSSC-BLLR-256, scope=range_start, role=Test)
 test("GSSC-BLLR-256 Recovery Email Mismatch Forbidden", async () => {
   const recoveryToken = await requestRecovery("regular@example.com");
+  const before = await currentHash();
   expect(
     (
       await postJsonResponse(backend, "/password/recover", {
@@ -547,6 +554,7 @@ test("GSSC-BLLR-256 Recovery Email Mismatch Forbidden", async () => {
       })
     ).status,
   ).toBe(403);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-256, scope=range_end, role=Test)
 
@@ -605,31 +613,39 @@ test("GSSC-BLLR-269 Password Recovery Differs From History", async () => {
     token = (await establishedLogin(backend, { username: "regular-member", password })) ?? "";
   }
   const recoveryToken = await requestRecovery("regular@example.com");
+  const before = await currentHash();
   expect((await recoverWith(recoveryToken, STRONG_NEXT)).status).toBe(422);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-269, scope=range_end, role=Test)
 
 // @relation(GSSC-BLLR-270, scope=range_start, role=Test)
 test("GSSC-BLLR-270 Password Recovery Minimum Length", async () => {
   const recoveryToken = await requestRecovery("regular@example.com");
+  const before = await currentHash();
   expect((await recoverWith(recoveryToken, "Abcde1!")).status).toBe(422);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-270, scope=range_end, role=Test)
 
 // @relation(GSSC-BLLR-271, scope=range_start, role=Test)
 test("GSSC-BLLR-271 Password Recovery Required Character Classes", async () => {
   const recoveryToken = await requestRecovery("regular@example.com");
+  const before = await currentHash();
   expect((await recoverWith(recoveryToken, "abcdefgh1!")).status).toBe(422);
   expect((await recoverWith(recoveryToken, "ABCDEFGH1!")).status).toBe(422);
   expect((await recoverWith(recoveryToken, "Abcdefgh!")).status).toBe(422);
   expect((await recoverWith(recoveryToken, "Abcdefgh1")).status).toBe(422);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-271, scope=range_end, role=Test)
 
 // @relation(GSSC-BLLR-272, scope=range_start, role=Test)
 test("GSSC-BLLR-272 Password Recovery Allowed Characters", async () => {
   const recoveryToken = await requestRecovery("regular@example.com");
+  const before = await currentHash();
   expect((await recoverWith(recoveryToken, "Abcdef1!\u00a3")).status).toBe(422);
+  expect(await currentHash()).toBe(before);
 });
 // @relation(GSSC-BLLR-272, scope=range_end, role=Test)
 
