@@ -273,9 +273,14 @@ export const accountPhotos = new Elysia({ prefix: "/account-photos" })
       const prisma = runtimePrisma();
       const target = await prisma.user.findUnique({
         where: { id: targetUserCuid },
-        select: { id: true, accountPhoto: true },
+        select: { id: true, accountPhoto: true, deletedAt: true },
       });
       if (target === null) return statusFn(404, "Not Found" as const);
+      // @relation(GSSC-BLLR-520, scope=range_start, role=Implementation)
+      if (target.deletedAt !== null && !session.user.isAdmin) {
+        return statusFn(404, "Not Found" as const);
+      }
+      // @relation(GSSC-BLLR-520, scope=range_end, role=Implementation)
 
       const folderId = await ensureAccountPhotosFolder();
       const storageKey = storageKeyForUser(targetUserCuid);

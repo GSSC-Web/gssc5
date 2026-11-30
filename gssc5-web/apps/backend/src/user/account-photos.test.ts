@@ -239,3 +239,55 @@ test("GSSC-BLLR-457 users API projects and persists accountPhoto", async () => {
   expect(body.accountPhoto).toBe(memberId);
 });
 // @relation(GSSC-BLLR-457, scope=range_end, role=Test)
+
+// @relation(GSSC-BLLR-520, scope=range_start, role=Test)
+test("GSSC-BLLR-520 Account Photo Upload Soft-Deleted User", async () => {
+  const prisma = getPrisma(loadConfig().DATABASE_URL);
+  const stamp = `photo-soft-${Date.now()}`;
+  const password = "soft-photo-secret";
+  const target = await prisma.user.create({
+    data: {
+      username: `${stamp}-target`,
+      primaryEmail: `${stamp}-target@example.com`,
+      passwordHash: await Bun.password.hash(password, "argon2id"),
+      accountPhoto: "kept-photo",
+      deletedAt: new Date(),
+    },
+  });
+  const moderator = await prisma.user.create({
+    data: {
+      username: `${stamp}-mod`,
+      primaryEmail: `${stamp}-mod@example.com`,
+      passwordHash: await Bun.password.hash(password, "argon2id"),
+      isAdmin: false,
+      isUserMod: true,
+    },
+  });
+  const modTok = await establishedLogin(backend, {
+    username: moderator.username,
+    password,
+  });
+  expect(modTok).not.toBeNull();
+
+  const refused = await uploadPhoto(modTok!, "replacement", target.id);
+  expect(refused.status).toBe(404);
+  const afterRefuse = await prisma.user.findUnique({
+    where: { id: target.id },
+    select: { accountPhoto: true },
+  });
+  expect(afterRefuse?.accountPhoto).toBe("kept-photo");
+  const folderId = await ensureAccountPhotosFolder();
+  const stored = await prisma.storedFileEntry.findFirst({
+    where: { name: target.id, parentId: folderId, kind: "file", deletedAt: null },
+  });
+  expect(stored).toBeNull();
+
+  const allowed = await uploadPhoto(memberTok, "admin-bytes", target.id);
+  expect(allowed.status).toBe(200);
+  const afterAdmin = await prisma.user.findUnique({
+    where: { id: target.id },
+    select: { accountPhoto: true },
+  });
+  expect(afterAdmin?.accountPhoto).toBe(target.id);
+});
+// @relation(GSSC-BLLR-520, scope=range_end, role=Test)
