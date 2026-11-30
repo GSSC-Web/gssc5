@@ -183,6 +183,7 @@ export class ResearchToolsPage implements OnInit {
         if (mode === 'file' && file) {
           const uploaded = await researchToolsApi.uploadFile(created.cuid, file);
           if (uploaded.error || !uploaded.data) {
+            await researchToolsApi.remove(created.cuid);
             this.statusMessage.set('File upload failed.');
             return;
           }

@@ -46,6 +46,7 @@ async function setupNewsletters(options?: {
   createdBodies: unknown[];
   patched: Array<{ cuid: string; body: unknown }>;
   uploaded: Array<{ cuid: string; fileName: string }>;
+  removed: string[];
   restore: () => void;
 }> {
   const originals = {
@@ -57,6 +58,7 @@ async function setupNewsletters(options?: {
     get: newslettersApi.get,
     create: newslettersApi.create,
     update: newslettersApi.update,
+    remove: newslettersApi.remove,
     uploadFile: newslettersApi.uploadFile,
   };
 
@@ -76,6 +78,7 @@ async function setupNewsletters(options?: {
   const createdBodies: unknown[] = [];
   const patched: Array<{ cuid: string; body: unknown }> = [];
   const uploaded: Array<{ cuid: string; fileName: string }> = [];
+  const removed: string[] = [];
 
   memberSessionApi.challenge = (async () =>
     okResponse({ status: 'valid', cuid: viewer.cuid })) as typeof memberSessionApi.challenge;
@@ -114,6 +117,10 @@ async function setupNewsletters(options?: {
       keywords: body.keywords ?? sampleEntry.keywords,
     });
   }) as typeof newslettersApi.update;
+  newslettersApi.remove = (async (cuid: string) => {
+    removed.push(cuid);
+    return okResponse(null, 204);
+  }) as typeof newslettersApi.remove;
   newslettersApi.uploadFile = (async (file, newsletterCuid) => {
     uploaded.push({ cuid: newsletterCuid, fileName: file.name });
     return { data: { cuid: newsletterCuid, path: `newsletters/${newsletterCuid}` }, error: null };
@@ -137,6 +144,7 @@ async function setupNewsletters(options?: {
     createdBodies,
     patched,
     uploaded,
+    removed,
     restore: () => {
       memberSessionApi.challenge = originals.challenge;
       memberSessionApi.getUser = originals.getUser;
@@ -146,6 +154,7 @@ async function setupNewsletters(options?: {
       newslettersApi.get = originals.get;
       newslettersApi.create = originals.create;
       newslettersApi.update = originals.update;
+      newslettersApi.remove = originals.remove;
       newslettersApi.uploadFile = originals.uploadFile;
     },
   };
@@ -486,7 +495,7 @@ test('GSSC-MLLR-367 Newsletter Editor Authorization', async () => {
 
 // @relation(GSSC-MLLR-368, scope=range_start, role=Test)
 test('GSSC-MLLR-368 Newsletter Creation Persist', async () => {
-  const { root, fixture, page, createdBodies, uploaded, restore } = await setupNewsletters({
+  const { root, fixture, page, createdBodies, uploaded, removed, restore } = await setupNewsletters({
     list: [],
   });
   try {
@@ -509,6 +518,36 @@ test('GSSC-MLLR-368 Newsletter Creation Persist', async () => {
     });
     expect(uploaded).toEqual([{ cuid: 'nl_new', fileName: 'file_new.pdf' }]);
     expect(page.selectedCuid()).toBe('nl_new');
+    expect(removed).toEqual([]);
+
+    page.beginCreate();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    newslettersApi.uploadFile = (async (file, newsletterCuid) => {
+      uploaded.push({ cuid: newsletterCuid, fileName: file.name });
+      return { data: null, error: { status: 500, value: 'upload failed' } };
+    }) as typeof newslettersApi.uploadFile;
+    await typeField(fixture, root, 'gssc-newsletter-volume', '8');
+    await typeField(fixture, root, 'gssc-newsletter-number', '2');
+    await typeField(fixture, root, 'gssc-newsletter-month', '6');
+    await typeField(fixture, root, 'gssc-newsletter-year', '2025');
+    await chooseIssueFile(fixture, root, page, 'broken.pdf');
+    root.querySelector<HTMLButtonElement>('.gssc-editor__save')!.click();
+    for (
+      let i = 0;
+      i < 20 && (removed.length === 0 || page.saveError() == null);
+      i++
+    ) {
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await Promise.resolve();
+    }
+    expect(createdBodies).toHaveLength(2);
+    expect(createdBodies[1]).toMatchObject({ filePath: 'pending' });
+    expect(removed).toEqual(['nl_new']);
+    expect(page.selectedCuid()).toBeNull();
+    expect(page.saveError()).toContain('Issue file could not be uploaded.');
+    expect(page.entries().some((entry) => entry.filePath === 'pending')).toBe(false);
   } finally {
     restore();
   }

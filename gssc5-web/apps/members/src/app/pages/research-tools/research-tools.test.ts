@@ -434,6 +434,8 @@ test('GSSC-MLLR-412 Semantic', async () => {
     await settle(ctx.fixture);
     expect(ctx.createCalls.length).toBe(1);
     expect(ctx.createCalls[0].title).toBe('New Tool');
+    expect(ctx.createCalls[0].referenceLink).toBe('https://example.com/tool');
+    expect(ctx.deleteCalls).toEqual([]);
 
     ctx.root.querySelector<HTMLButtonElement>('[data-cuid="tool_2"]')!.click();
     ctx.fixture.detectChanges();
@@ -442,6 +444,33 @@ test('GSSC-MLLR-412 Semantic', async () => {
     await ctx.page.onSaved();
     await settle(ctx.fixture);
     expect(ctx.updateCalls.some((call) => call.cuid === 'tool_2')).toBe(true);
+    expect(ctx.deleteCalls).toEqual([]);
+
+    ctx.root.querySelector<HTMLButtonElement>('[data-slot="research-tools-create"]')!.click();
+    ctx.fixture.detectChanges();
+    await ctx.fixture.whenStable();
+    await typeField(ctx.fixture, ctx.root, 'Title', 'Orphan Tool');
+    ctx.page.setReferenceMode('file');
+    ctx.fixture.detectChanges();
+    const file = new File(['pdf-bytes'], 'missing.pdf', { type: 'application/pdf' });
+    ctx.page.onFileSelected({
+      target: { files: [file] },
+    } as unknown as Event);
+    researchToolsApi.uploadFile = (async (cuid, chosen) => {
+      ctx.uploadCalls.push({ cuid, fileName: chosen.name });
+      return { data: null, error: { status: 500, value: 'upload failed' } };
+    }) as typeof researchToolsApi.uploadFile;
+    await ctx.page.onSaved();
+    await settle(ctx.fixture);
+    expect(ctx.createCalls.map((entry) => entry.title)).toContain('Orphan Tool');
+    expect(ctx.uploadCalls).toEqual([{ cuid: 'tool_new_2', fileName: 'missing.pdf' }]);
+    expect(ctx.deleteCalls).toEqual(['tool_new_2']);
+    expect(ctx.page.statusMessage()).toContain('File upload failed.');
+    expect(ctx.page.selectedCuid()).toBeNull();
+    await ctx.page.refreshList();
+    await settle(ctx.fixture);
+    expect(ctx.root.textContent).not.toContain('Orphan Tool');
+    expect(ctx.root.textContent).toContain('New Tool');
   } finally {
     ctx.restore();
   }
