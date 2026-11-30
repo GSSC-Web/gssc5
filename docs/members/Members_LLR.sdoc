@@ -120,6 +120,7 @@ GSSC-173 Members Header Greeting menu owns GSSC-MLLR-33 through GSSC-MLLR-35 (He
 GSSC-202 Members Key-Value Store Editor owns GSSC-MLLR-708 through GSSC-MLLR-729 (exact end 729; band 708–740); HLR GSSC-MHLR-114 / GSSC-MHLR-115.
 GSSC5-148 PDE delete owns GSSC-MLLR-741 through GSSC-MLLR-752 (exact end 752; band 741–780); GSSC5-149 events Past/Future/All filter owns GSSC-MLLR-753 through GSSC-MLLR-756; GSSC5-150 Copy to New owns GSSC-MLLR-757 through GSSC-MLLR-764; HLR GSSC-MHLR-116..118.
 GSSC5-170 Directory name required / no username card title owns GSSC-MLLR-768 (exact end 768; band 768–780 continues after PDE) and CHANGE_DRIVER on GSSC-MLLR-228, 604, 624, 226.
+GSSC5-194 Read-only editor holds owns GSSC-MLLR-781 (exact end 781; band 781–800) and CHANGE_DRIVER on GSSC-MLLR-195 and GSSC-MLLR-196; BLLR GSSC-BLLR-519 append and GSSC-BLLR-521.
 Do not reuse numbers already claimed by another ticket.
 <<<
 
@@ -5537,15 +5538,18 @@ TITLE: Editor Behaviors
 UID: GSSC-MLLR-195
 TITLE: Permission Gate
 STATEMENT: >>>
-When the host indicates the member lacks permission to modify the resource, the Generic Editor SHALL not offer Save or Cancel and SHALL treat projected fields as not available for modification.
+When the host indicates the member lacks permission to modify the resource, the Generic Editor SHALL withhold Save and Cancel, treat projected fields as not available for modification, and refrain from taking a modification hold on that resource.
 <<<
 RATIONALE: >>>
-MHLR-24 limits editing to members with the necessary permissions. The host supplies permission; the Shell enforces the gate.
+MHLR-24 limits editing to members with the necessary permissions. The host supplies permission; the Shell enforces the gate. A member who cannot modify the resource does not take a modification hold by opening the page or selecting a row, and does not block a member who can. An administrator is a user moderator where the catalog gate is user moderator; newsletter editing remains a newsletter editor or an administrator, and site-tree editing remains an administrator.
 <<<
 DERIVED: True
 VERIFICATION_METHOD: Test
-CHANGE_DRIVER: GSSC5-84
-REVIEW_STATUS: Approved
+CHANGE_DRIVER: >>>
+GSSC5-84
+GSSC5-194
+<<<
+REVIEW_STATUS: Changed
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-MHLR-24
@@ -5555,15 +5559,18 @@ RELATIONS:
 UID: GSSC-MLLR-196
 TITLE: Exclusive Resource Edit
 STATEMENT: >>>
-The Generic Editor SHALL acquire exclusive modification of the resource identified to that editor instance before offering Save and Cancel for that resource.
+When the member may modify the resource, the Generic Editor SHALL acquire exclusive modification of the resource identified to that editor instance before offering Save and Cancel for that resource.
 <<<
 RATIONALE: >>>
-Exclusive edit of a given page or section prevents lost changes when two members target the same resource.
+Exclusive edit of a given page or section prevents lost changes when two members target the same resource. Acquire runs only for a member the host allows to modify that resource, so a read-only member is not the holder.
 <<<
 DERIVED: True
 VERIFICATION_METHOD: Test
-CHANGE_DRIVER: GSSC5-84
-REVIEW_STATUS: Approved
+CHANGE_DRIVER: >>>
+GSSC5-84
+GSSC5-194
+<<<
+REVIEW_STATUS: Changed
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-MHLR-24
@@ -10807,6 +10814,39 @@ REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-MHLR-99
+  ROLE: Refines
+
+[[/SECTION]]
+
+[[SECTION]]
+UID: GSSC-MLLR-SITE-TREE-HOLD
+TITLE: Site Tree Modification Hold
+
+[REQUIREMENT]
+UID: GSSC-MLLR-781
+TITLE: Semantic
+STATEMENT: >>>
+The Site Tree Editor Page SHALL complete an administrator's create, save, delete, or reorder when no other administrator holds modification of that site tree, and present contention without applying the change when another administrator already holds that tree.
+<<<
+RATIONALE: >>>
+A site-tree save must not fail only because the editor never established a hold. The page may omit holds, in which case no other administrator holds the tree and the change completes, or it may take the hold, pass that hold with its own writes, and show contention when another administrator already holds that tree. Site-tree editing is an administrator; a user moderator is not that role.
+<<<
+DERIVED: True
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: GSSC5-194
+REVIEW_STATUS: Changed
+RELATIONS:
+- TYPE: Parent
+  VALUE: GSSC-MHLR-89
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-90
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-91
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-92
   ROLE: Refines
 
 [[/SECTION]]
