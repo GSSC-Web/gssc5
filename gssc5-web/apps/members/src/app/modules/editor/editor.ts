@@ -55,6 +55,9 @@ export class Editor extends EditorHost {
   /** True when another holder already owns exclusive edit for this resource. */
   readonly unavailable = signal(false);
 
+  /** True while this instance is waiting for a mutex grant. Not contention. */
+  readonly awaitingGrant = signal(false);
+
   // @relation(GSSC-MLLR-195, scope=range_start, role=Implementation)
   /** Fields accept input when permitted and the resource is not contention-blocked. */
   readonly editing = computed(() => this.permitted() && !this.unavailable());
@@ -137,10 +140,12 @@ export class Editor extends EditorHost {
     }
     const acquired = this.session.tryAcquire(resourceId, this.holderId);
     if (typeof acquired === 'boolean') {
+      this.awaitingGrant.set(false);
       this.finishAcquire(resourceId, acquired);
       return;
     }
-    this.unavailable.set(true);
+    this.awaitingGrant.set(true);
+    this.unavailable.set(false);
     void acquired.then((ok) => {
       if (this.resourceId() !== resourceId) {
         if (ok) this.session.release(resourceId, this.holderId);
@@ -151,6 +156,7 @@ export class Editor extends EditorHost {
   }
 
   private finishAcquire(resourceId: string, acquired: boolean): void {
+    this.awaitingGrant.set(false);
     this.heldResourceId = acquired ? resourceId : null;
     this.unavailable.set(!acquired);
     if (!acquired) this.dirty.set(false);
