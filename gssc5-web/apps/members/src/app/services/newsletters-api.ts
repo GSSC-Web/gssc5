@@ -62,6 +62,7 @@ export const newslettersApi = {
   create: (body: NewsletterFields) => backend.newsletters.post(body),
   update: (cuid: string, body: Partial<NewsletterFields>) =>
     backend.newsletters({ cuid }).patch(body),
+  remove: (cuid: string) => backend.newsletters({ cuid }).delete(),
   uploadFile: async (
     file: File,
     newsletterCuid: string,

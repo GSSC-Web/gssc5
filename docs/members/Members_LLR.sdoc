@@ -8131,16 +8131,17 @@ RELATIONS:
 UID: GSSC-MLLR-368
 TITLE: Newsletter Creation Persist
 STATEMENT: >>>
-When Save succeeds on the Newsletter Editor for a new newsletter, the Member Frontend SHALL create that newsletter on the Unified Backend using the editor volume, number, month, year, and keywords values, and SHALL upload the chosen issue file to the Unified Backend newsletters store for that newsletter's cuid.
+The Member Frontend SHALL create a new newsletter from the Newsletter Editor on the Unified Backend using the editor volume, number, month, year, and keywords values, upload the chosen issue file to the Unified Backend newsletters store for that newsletter's cuid when that upload succeeds, and remove that newsletter when the issue-file upload fails so no catalog row remains with a pending file path.
 <<<
 RATIONALE: >>>
-Create without programming knowledge means the Generic Editor Save writes a new catalog entry and stores the issue bytes through the Unified Backend.
+Create without programming knowledge means the Generic Editor Save writes a new catalog entry and stores the issue bytes through the Unified Backend. A failed issue-file upload is not a successful save and must not leave a public row whose file path is still pending.
 <<<
 DERIVED: False
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: >>>
 GSSC5-96
 GSSC5-142
+GSSC5-189
 <<<
 REVIEW_STATUS: Approved
 RELATIONS:
@@ -9573,16 +9574,17 @@ RELATIONS:
 UID: GSSC-MLLR-412
 TITLE: Semantic
 STATEMENT: >>>
-When Save succeeds on the Research Tools Generic Editor host for a new research tool, the Member Frontend SHALL create the entry in the Unified Backend research tools catalog with either a non-empty reference link or an uploaded reference file; when Save succeeds for an existing research tool, it SHALL update that entry with the editor field values and, when a new reference file is selected, upload that file to replace any prior stored reference file.
+The Member Frontend SHALL persist a research tool from the Research Tools Generic Editor host as a catalog entry with either a non-empty reference link or a stored reference file, creating that entry when Save succeeds for a new tool, removing it when a new tool's reference-file upload fails, and updating an existing entry when Save succeeds, including upload of a newly selected reference file to replace any prior stored reference file.
 <<<
 RATIONALE: >>>
-Save persists title and either a URL or a file through the research tools catalog and file-upload APIs.
+Save persists title and either a URL or a file through the research tools catalog and file-upload APIs. A failed reference-file upload on create removes the new row so the catalog does not keep a tool with neither a link nor a file.
 <<<
 DERIVED: False
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: >>>
 GSSC5-97
 GSSC-188
+GSSC5-189
 <<<
 REVIEW_STATUS: Approved
 RELATIONS:

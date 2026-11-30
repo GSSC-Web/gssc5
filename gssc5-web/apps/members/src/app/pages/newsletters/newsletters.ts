@@ -250,6 +250,7 @@ export class NewslettersPage implements OnInit {
         const created = data as NewsletterEntry;
         const uploaded = await newslettersApi.uploadFile(this.pendingFile!, created.cuid);
         if (uploaded.error || !uploaded.data) {
+          await newslettersApi.remove(created.cuid);
           this.saveError.set('Issue file could not be uploaded.');
           return;
         }
