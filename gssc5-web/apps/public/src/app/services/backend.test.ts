@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { BACKEND_ORIGIN, resolveBackendOrigin } from './backend';
+import { BACKEND_ORIGIN, backend, resolveBackendOrigin } from './backend';
 
 describe('BACKEND_ORIGIN', () => {
   test('defaults to localhost:3000 when location is unavailable', () => {
@@ -18,4 +18,23 @@ describe('BACKEND_ORIGIN', () => {
   test('keeps the module export aligned with the harness location', () => {
     expect(BACKEND_ORIGIN).toMatch(/^https?:\/\/(localhost|127\.0\.0\.1):3000$/);
   });
+});
+
+test('public treaty load omits the Login Token cookie', async () => {
+  const credentials: Array<RequestCredentials | undefined> = [];
+  const original = globalThis.fetch;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    credentials.push(init?.credentials);
+    return new Response('[]', {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    });
+  }) as typeof fetch;
+  try {
+    await backend.announcements.get();
+  } finally {
+    globalThis.fetch = original;
+  }
+  expect(credentials.length).toBeGreaterThan(0);
+  expect(credentials.every((value) => value === 'omit')).toBe(true);
 });
