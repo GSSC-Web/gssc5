@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { MemberSession } from '../member-session';
+import { MemberSession, memberSessionApi } from '../member-session';
 import {
   SITE_TREE_GET,
   SiteTree,
@@ -67,6 +67,14 @@ test('SiteTree refresh loads members nav items', async () => {
     providers: [{ provide: SITE_TREE_GET, useValue: getTree }],
   });
   const session = TestBed.inject(MemberSession);
+  await session.whenReady();
+  memberSessionApi.challenge = (async () => ({
+    data: { status: 'invalid' as const },
+    error: null,
+    response: new Response(null, { status: 200 }),
+    status: 200,
+    headers: new Headers(),
+  })) as typeof memberSessionApi.challenge;
   session.isAdmin.set(true);
   const siteTree = TestBed.inject(SiteTree);
   await siteTree.refresh();
