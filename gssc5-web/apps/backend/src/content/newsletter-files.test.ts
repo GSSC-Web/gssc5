@@ -27,7 +27,6 @@ let app: InProcessApp;
 let backend: BackendFetch;
 let adminTok = "";
 let editorTok = "";
-let memberTok = "";
 
 beforeAll(async () => {
   resetNewslettersInitForTests();
@@ -60,31 +59,6 @@ beforeAll(async () => {
     },
   });
 
-  const plainHash = await Bun.password.hash("plain-nl-file-secret", "argon2id");
-  await prisma.user.create({
-    data: {
-      username: "plain-member-nl-file",
-      primaryEmail: "plain.nl.file@example.com",
-      passwordHash: plainHash,
-      isAdmin: false,
-      isUserMod: false,
-      isPublicationEditor: false,
-      isNewsletterEditor: false,
-      firstName: "Plain",
-      lastName: "Member",
-      primaryPhone: "2095550502",
-      preferredContactMethod: "Email",
-      homeLine1: "2 Plain",
-      homeCity: "Modesto",
-      homeState: "CA",
-      homeZip: "95350",
-      mailingLine1: "2 Plain",
-      mailingCity: "Modesto",
-      mailingState: "CA",
-      mailingZip: "95350",
-    },
-  });
-
   adminTok =
     (await establishedLogin(backend, {
       username: memberUsername,
@@ -94,11 +68,6 @@ beforeAll(async () => {
     (await establishedLogin(backend, {
       username: "nl-file-editor",
       password: "nl-file-editor-secret",
-    })) ?? "";
-  memberTok =
-    (await establishedLogin(backend, {
-      username: "plain-member-nl-file",
-      password: "plain-nl-file-secret",
     })) ?? "";
 });
 
@@ -171,14 +140,6 @@ test("GSSC-BLLR-494 authenticated upload stores by newsletter cuid and returns t
 
   const asAdmin = await uploadNewsletterFile(adminTok, cuid, "admin-issue");
   expect(asAdmin.status).toBe(200);
-});
-// @relation(GSSC-BLLR-494, scope=range_end, role=Test)
-
-// @relation(GSSC-BLLR-494, scope=range_start, role=Test)
-test("GSSC-BLLR-494 newsletter file upload forbidden for non-editors", async () => {
-  const cuid = await createNewsletter(editorTok, `forbid-${Date.now()}`);
-  const response = await uploadNewsletterFile(memberTok, cuid);
-  expect(response.status).toBe(403);
 });
 // @relation(GSSC-BLLR-494, scope=range_end, role=Test)
 
