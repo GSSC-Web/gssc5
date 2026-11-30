@@ -8401,7 +8401,7 @@ The home Featured Photos gallery needs one designated featured photo and a pool 
 DERIVED: False
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: GSSC5-75
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-BHLR-170
@@ -8419,7 +8419,7 @@ The public list has to have photos to provide. A description may be absent. At m
 DERIVED: False
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: GSSC5-75
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-BHLR-170
@@ -10400,7 +10400,7 @@ GSSC5-188
 GSSC5-194
 GSSC5-195
 <<<
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-BHLR-166
