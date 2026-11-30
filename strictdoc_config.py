@@ -35,6 +35,7 @@ def create_config() -> ProjectConfig:
             "/gssc5-web/apps/backend/src/**",
             "/gssc5-web/apps/backend/prisma/**",
             "/gssc5-web/apps/public/src/**",
+            "/gssc5-web/apps/members/src/**",
         ],
         exclude_source_paths=[
             "node_modules/",
