@@ -165,13 +165,18 @@ test('GSSC-MLLR-79 Syntactic', async () => {
 
 // @relation(GSSC-MLLR-80, scope=range_start, role=Test)
 test('GSSC-MLLR-80 Lexical', async () => {
-  const { root } = await setupLogin();
+  const { root, page, fixture } = await setupLogin();
   const field = root.querySelector<HTMLElement>('.gssc-login-page__identity')!;
   const label = root.querySelector<HTMLElement>('.gssc-login-page__identity-label')!;
   expect(field.classList.contains('font-sans')).toBe(true);
   expect(field.classList.contains('border-gssc-dark-green')).toBe(true);
   expect(label.classList.contains('text-xs')).toBe(true);
   expect(label.classList.contains('italic')).toBe(true);
+
+  await page.onSubmit();
+  fixture.detectChanges();
+  expect(field.classList.contains('border-gssc-dark-red')).toBe(true);
+  expect(field.classList.contains('bg-gssc-light-red')).toBe(true);
 });
 // @relation(GSSC-MLLR-80, scope=range_end, role=Test)
 
@@ -316,17 +321,33 @@ test('GSSC-MLLR-90 Semantic', async () => {
 
 // @relation(GSSC-MLLR-91, scope=range_start, role=Test)
 test('GSSC-MLLR-91 Semantic', async () => {
-  const { root, page, fixture } = await setupLogin();
+  const { page, fixture } = await setupLogin();
+  let loginCalls = 0;
+  memberSessionApi.login = (async () => {
+    loginCalls += 1;
+    return okResponse({ status: 'ok' });
+  }) as typeof memberSessionApi.login;
+
   await page.onSubmit();
   fixture.detectChanges();
   expect(page.identityInvalid()).toBe(true);
   expect(page.passwordInvalid()).toBe(true);
-  expect(
-    root.querySelector('.gssc-login-page__identity')!.classList.contains('border-gssc-dark-red'),
-  ).toBe(true);
-  expect(
-    root.querySelector('.gssc-login-page__password')!.classList.contains('border-gssc-dark-red'),
-  ).toBe(true);
+  expect(loginCalls).toBe(0);
+
+  page.identity = 'ada';
+  await page.onSubmit();
+  fixture.detectChanges();
+  expect(page.identityInvalid()).toBe(false);
+  expect(page.passwordInvalid()).toBe(true);
+  expect(loginCalls).toBe(0);
+
+  page.identity = '';
+  page.password = 'secret';
+  await page.onSubmit();
+  fixture.detectChanges();
+  expect(page.identityInvalid()).toBe(true);
+  expect(page.passwordInvalid()).toBe(false);
+  expect(loginCalls).toBe(0);
 });
 // @relation(GSSC-MLLR-91, scope=range_end, role=Test)
 
