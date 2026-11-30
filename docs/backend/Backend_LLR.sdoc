@@ -8383,6 +8383,48 @@ RELATIONS:
 [[/SECTION]]
 
 [[SECTION]]
+UID: GSSC-BLLR-FEATURED-PHOTOS
+TITLE: Featured Photos
+
+[REQUIREMENT]
+UID: GSSC-BLLR-522
+TITLE: Public Featured Photos List
+STATEMENT: >>>
+The GSSC Website Unified Backend SHALL provide the stored featured photos to a caller without a login, including a retrievable image and the description when one is stored for each photo, and, when at least one featured photo is stored, designating exactly one provided photo as the featured photo with every other provided photo available for random selection.
+<<<
+RATIONALE: >>>
+The home Featured Photos gallery needs one designated featured photo and a pool from which two further photos can be chosen at random. This list supplies those photos and does not choose the two random photos, and it does not set the request path. Insertion, modification, and deletion of the photos remain the artifact requirements. The home gallery itself is a later frontend requirement.
+<<<
+DERIVED: False
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: GSSC5-75
+REVIEW_STATUS: Changed
+RELATIONS:
+- TYPE: Parent
+  VALUE: GSSC-BHLR-170
+  ROLE: Refines
+
+[REQUIREMENT]
+UID: GSSC-BLLR-523
+TITLE: Featured Photo Storage
+STATEMENT: >>>
+The GSSC Website Unified Backend SHALL store each featured photo as image bytes with an optional description and keep at most one of those photos designated as the featured photo.
+<<<
+RATIONALE: >>>
+The public list has to have photos to provide. A description may be absent. At most one designation keeps the gallery's single featured photo unambiguous. When none are stored, the list is empty.
+<<<
+DERIVED: False
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: GSSC5-75
+REVIEW_STATUS: Changed
+RELATIONS:
+- TYPE: Parent
+  VALUE: GSSC-BHLR-170
+  ROLE: Refines
+
+[[/SECTION]]
+
+[[SECTION]]
 UID: GSSC-BLLR-DATA-STORAGE
 TITLE: Data Storage
 
