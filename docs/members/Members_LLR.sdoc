@@ -8841,7 +8841,7 @@ CHANGE_DRIVER: >>>
 GSSC5-95
 GSSC5-195
 <<<
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-MHLR-48
@@ -13658,7 +13658,7 @@ A create session is that editor instance, not one website-wide lock such as a si
 DERIVED: True
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: GSSC5-195
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-MHLR-24
