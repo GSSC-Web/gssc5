@@ -22,8 +22,11 @@ const CONFIG_KEYS = [
   "SMTP_PASSWORD",
   "SMTP_FROM",
   "FILE_STORAGE_ROOT",
+  // @relation(GSSC-BLLR-39, scope=range_end, role=Implementation)
+  // @relation(GSSC-BLLR-519, scope=range_start, role=Implementation)
+  "EDITOR_MUTEX_KEEPALIVE_MS",
+  // @relation(GSSC-BLLR-519, scope=range_end, role=Implementation)
 ] as const;
-// @relation(GSSC-BLLR-39, scope=range_end, role=Implementation)
 
 export const ConfigSchema = Type.Object({
   PORT: Type.Integer({ minimum: 1, maximum: 65535, default: 3000 }),
@@ -66,6 +69,9 @@ export const ConfigSchema = Type.Object({
   // @relation(GSSC-BLLR-365, scope=range_start, role=Implementation)
   FILE_STORAGE_ROOT: Type.String({ minLength: 1, default: "./data/files" }),
   // @relation(GSSC-BLLR-365, scope=range_end, role=Implementation)
+  // @relation(GSSC-BLLR-519, scope=range_start, role=Implementation)
+  EDITOR_MUTEX_KEEPALIVE_MS: Type.Integer({ minimum: 1, default: 30_000 }),
+  // @relation(GSSC-BLLR-519, scope=range_end, role=Implementation)
 });
 
 export type Config = Static<typeof ConfigSchema>;

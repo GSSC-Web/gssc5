@@ -62,16 +62,23 @@ export class Editor extends EditorHost {
 
   readonly canSave = computed(() => this.editing() && this.dirty());
 
+  /** Resource this instance currently holds, so a resource change releases the previous one. */
+  private heldResourceId: string | null = null;
+
   constructor() {
     super();
 
     effect(() => {
+      this.session.revision();
       const id = this.resourceId();
       this.acquireFor(id);
     });
 
     this.destroyRef.onDestroy(() => {
       this.session.release(this.resourceId(), this.holderId);
+      if (this.heldResourceId != null && this.heldResourceId !== this.resourceId()) {
+        this.session.release(this.heldResourceId, this.holderId);
+      }
     });
   }
 
@@ -111,7 +118,27 @@ export class Editor extends EditorHost {
 
   // @relation(GSSC-MLLR-196, GSSC-MLLR-198, scope=range_start, role=Implementation)
   private acquireFor(resourceId: string): void {
+    if (this.heldResourceId != null && this.heldResourceId !== resourceId) {
+      this.session.release(this.heldResourceId, this.holderId);
+      this.heldResourceId = null;
+    }
     const acquired = this.session.tryAcquire(resourceId, this.holderId);
+    if (typeof acquired === 'boolean') {
+      this.finishAcquire(resourceId, acquired);
+      return;
+    }
+    this.unavailable.set(true);
+    void acquired.then((ok) => {
+      if (this.resourceId() !== resourceId) {
+        if (ok) this.session.release(resourceId, this.holderId);
+        return;
+      }
+      this.finishAcquire(resourceId, ok);
+    });
+  }
+
+  private finishAcquire(resourceId: string, acquired: boolean): void {
+    this.heldResourceId = acquired ? resourceId : null;
     this.unavailable.set(!acquired);
     if (!acquired) this.dirty.set(false);
   }

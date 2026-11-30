@@ -4,6 +4,7 @@ import { Elysia } from "elysia";
 
 import { announcement } from "./content/announcement";
 import { branding } from "./content/branding";
+import { editorMutex } from "./content/editor-mutex";
 import { events } from "./content/events";
 import { newsletterFiles } from "./content/newsletter-files";
 import { newsletters } from "./content/newsletters";
@@ -46,6 +47,7 @@ export const app = new Elysia({ normalize: false })
       },
     }),
   )
+  .use(editorMutex)
   .use(accounts)
   .use(passwords)
   .use(users)

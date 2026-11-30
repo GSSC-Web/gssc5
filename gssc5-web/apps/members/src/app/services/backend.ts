@@ -1,5 +1,6 @@
 import { treaty } from "@elysiajs/eden";
 import type { App } from "@gssc/backend";
+import { EDITOR_MUTEX_HEADER, editorMutexHeader } from "./editor-mutex";
 
 /** Fallback when `location` is unavailable (SSR / non-browser harness). */
 const DEFAULT_BACKEND_ORIGIN = "http://localhost:3000";
@@ -37,6 +38,13 @@ function isTreatyJsonLikeContentType(contentType: string | null): boolean {
 export const backend = treaty<App>(BACKEND_ORIGIN, {
   // Include the Login Token cookie on credentialed browser requests.
   fetch: { credentials: "include" },
+  onRequest: (_path, options) => {
+    const secret = editorMutexHeader(_path, options.body);
+    if (!secret) return;
+    const headers = new Headers(options.headers);
+    headers.set(EDITOR_MUTEX_HEADER, secret);
+    return { ...options, headers };
+  },
   // Stored-file GET returns binary bodies; hand the Response through so callers
   // can .blob() (default Treaty parsing would text-decode non-JSON MIME types).
   onResponse: (response) => {

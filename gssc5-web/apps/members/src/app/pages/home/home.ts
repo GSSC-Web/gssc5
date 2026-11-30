@@ -120,7 +120,7 @@ function parseImagePosition(
   imports: [Editor, FormTextField, FormSelectField],
   template: `
     <gssc-editor
-      [resourceId]="cuid()"
+      [resourceId]="'section:' + cuid()"
       [permitted]="true"
       title="Edit section"
       (saved)="onSaved()"

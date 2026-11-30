@@ -10317,4 +10317,28 @@ REVIEW_STATUS: Approved
 
 [[/SECTION]]
 
+[[SECTION]]
+UID: GSSC-BLLR-EDITOR-MUTEX
+TITLE: Editor Mutex
+
+[REQUIREMENT]
+UID: GSSC-BLLR-519
+TITLE: Editor Modification Hold
+STATEMENT: >>>
+The GSSC Website Unified Backend SHALL grant one modification hold per resource to a single holder, identified by a secret that holder passes on later requests, extend that hold when the holder keeps it, end the hold when the holder releases it or stops keeping it, reject a modification that would overwrite the resource while a different holder has the hold, and take the time allowed between keep requests from backend configuration, while different resources may be held at the same time.
+<<<
+RATIONALE: >>>
+GSSC-BHLR-166 requires a mutex and does not define enforcement. A holder secret on the existing request/response API covers every editor instance that can collide, including a second tab of the same member. A save that would overwrite data is rejected instead of waiting. The keepalive interval is configuration so a disappeared holder does not lock the resource forever.
+<<<
+DERIVED: True
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: GSSC5-188
+REVIEW_STATUS: Changed
+RELATIONS:
+- TYPE: Parent
+  VALUE: GSSC-BHLR-166
+  ROLE: Refines
+
+[[/SECTION]]
+
 [[/SECTION]]
