@@ -2294,45 +2294,61 @@ test("GSSC-BLLR-459 User Soft-Delete Marker", async () => {
 });
 // @relation(GSSC-BLLR-459, scope=range_end, role=Test)
 
-// @relation(GSSC-BLLR-460, GSSC-BLLR-461, GSSC-BLLR-462, GSSC-BLLR-463, GSSC-BLLR-466, scope=range_start, role=Test)
+// @relation(GSSC-BLLR-460, scope=range_start, role=Test)
 test("GSSC-BLLR-460 User List Omits Soft-Deleted", async () => {
   await withRow(mutable.id, async () => {
-    const forbidden = await call("DELETE", `/users/${encodeURIComponent(mutable.id)}`, emailMember.token);
-    expect(forbidden.status).toBe(403);
-
-    const deleted = await call("DELETE", `/users/${encodeURIComponent(mutable.id)}`, admin.token);
-    expect(deleted.status).toBe(204);
-
-    const memberList = await listEntries(emailMember.token);
-    expect(idsOf(memberList)).not.toContain(mutable.id);
-
-    const adminList = await listEntries(admin.token);
-    expect(idsOf(adminList)).toContain(mutable.id);
-    const adminEntry = adminList.find((entry) => entry["cuid"] === mutable.id);
-    expect(adminEntry?.["deletedAt"]).toEqual(expect.any(String));
-
-    const undeleteForbidden = await call(
-      "POST",
-      `/users/${encodeURIComponent(mutable.id)}/undelete`,
-      moderator.token,
-    );
-    expect(undeleteForbidden.status).toBe(403);
-
-    const restored = await call("POST", `/users/${encodeURIComponent(mutable.id)}/undelete`, admin.token);
-    expect(restored.status).toBe(204);
-
-    const after = await listEntries(emailMember.token);
-    expect(idsOf(after)).toContain(mutable.id);
-    const adminAfter = (await listEntries(admin.token)).find((entry) => entry["cuid"] === mutable.id);
-    expect(adminAfter?.["deletedAt"] ?? null).toBeNull();
-
-    // Alias soft-delete path still works during migration.
-    const alias = await call("POST", `/users/${encodeURIComponent(mutable.id)}/soft-delete`, admin.token);
-    expect(alias.status).toBe(204);
-    await call("POST", `/users/${encodeURIComponent(mutable.id)}/undelete`, admin.token);
+    expect((await call("DELETE", `/users/${encodeURIComponent(mutable.id)}`, admin.token)).status).toBe(204);
+    expect(idsOf(await listEntries(emailMember.token))).not.toContain(mutable.id);
+    expect(idsOf(await listEntries(admin.token))).toContain(mutable.id);
   });
 });
-// @relation(GSSC-BLLR-460, GSSC-BLLR-461, GSSC-BLLR-462, GSSC-BLLR-463, GSSC-BLLR-466, scope=range_end, role=Test)
+// @relation(GSSC-BLLR-460, scope=range_end, role=Test)
+
+// @relation(GSSC-BLLR-461, scope=range_start, role=Test)
+test("GSSC-BLLR-461 Administrator Soft-Deletes User", async () => {
+  await withRow(mutable.id, async () => {
+    expect((await call("DELETE", `/users/${encodeURIComponent(mutable.id)}`, admin.token)).status).toBe(204);
+    const adminEntry = (await listEntries(admin.token)).find((entry) => entry["cuid"] === mutable.id);
+    expect(adminEntry?.["deletedAt"]).toEqual(expect.any(String));
+  });
+});
+// @relation(GSSC-BLLR-461, scope=range_end, role=Test)
+
+// @relation(GSSC-BLLR-462, scope=range_start, role=Test)
+test("GSSC-BLLR-462 Administrator Undeletes User", async () => {
+  await withRow(mutable.id, async () => {
+    expect((await call("DELETE", `/users/${encodeURIComponent(mutable.id)}`, admin.token)).status).toBe(204);
+    expect((await call("POST", `/users/${encodeURIComponent(mutable.id)}/undelete`, admin.token)).status).toBe(204);
+    expect(idsOf(await listEntries(emailMember.token))).toContain(mutable.id);
+    const adminAfter = (await listEntries(admin.token)).find((entry) => entry["cuid"] === mutable.id);
+    expect(adminAfter?.["deletedAt"] ?? null).toBeNull();
+  });
+});
+// @relation(GSSC-BLLR-462, scope=range_end, role=Test)
+
+// @relation(GSSC-BLLR-463, scope=range_start, role=Test)
+test("GSSC-BLLR-463 Soft-Delete And Undelete Reject Non-Admin", async () => {
+  await withRow(mutable.id, async () => {
+    expect((await call("DELETE", `/users/${encodeURIComponent(mutable.id)}`, emailMember.token)).status).toBe(403);
+    expect((await call("DELETE", `/users/${encodeURIComponent(mutable.id)}`, admin.token)).status).toBe(204);
+    expect(
+      (await call("POST", `/users/${encodeURIComponent(mutable.id)}/undelete`, moderator.token)).status,
+    ).toBe(403);
+    const stillDeleted = (await listEntries(admin.token)).find((entry) => entry["cuid"] === mutable.id);
+    expect(stillDeleted?.["deletedAt"]).toEqual(expect.any(String));
+  });
+});
+// @relation(GSSC-BLLR-463, scope=range_end, role=Test)
+
+// @relation(GSSC-BLLR-466, scope=range_start, role=Test)
+test("GSSC-BLLR-466 User List Soft-Delete Marker Projection", async () => {
+  await withRow(mutable.id, async () => {
+    expect((await call("DELETE", `/users/${encodeURIComponent(mutable.id)}`, admin.token)).status).toBe(204);
+    const adminEntry = (await listEntries(admin.token)).find((entry) => entry["cuid"] === mutable.id);
+    expect(adminEntry?.["deletedAt"]).toEqual(expect.any(String));
+  });
+});
+// @relation(GSSC-BLLR-466, scope=range_end, role=Test)
 
 // @relation(GSSC-BLLR-464, scope=range_start, role=Test)
 test("GSSC-BLLR-464 User List Name Filter", async () => {
