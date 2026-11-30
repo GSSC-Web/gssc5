@@ -375,3 +375,14 @@ model StoredFileEntry {
   @@map("stored_file_entries")
 }
 // @relation(GSSC-BLLR-366, scope=range_end, role=Implementation)
+
+// Featured photos for the home gallery (GSSC5-75).
+model FeaturedPhoto {
+  id          String   @id @default(cuid())
+  description String?
+  image       Bytes
+  designated  Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@map("featured_photos")
+}

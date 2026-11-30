@@ -6,6 +6,7 @@ import { announcement } from "./content/announcement";
 import { branding } from "./content/branding";
 import { editorMutex } from "./content/editor-mutex";
 import { events } from "./content/events";
+import { featuredPhotos } from "./content/featured-photos";
 import { newsletterFiles } from "./content/newsletter-files";
 import { newsletters } from "./content/newsletters";
 import { publications } from "./content/publications";
@@ -65,6 +66,7 @@ export const app = new Elysia({ normalize: false })
   .use(newsletterFiles)
   .use(siteTrees)
   .use(files)
+  .use(featuredPhotos)
   .use(search)
   .get("/", () => ({
     status: "ok" as const,
