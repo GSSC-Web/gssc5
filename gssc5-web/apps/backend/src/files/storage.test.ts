@@ -1,4 +1,4 @@
-import { unlink } from "node:fs/promises";
+import { mkdir, rmdir } from "node:fs/promises";
 import path from "node:path";
 
 import { afterAll, beforeAll, expect, test } from "bun:test";
@@ -9,6 +9,7 @@ import {
   absoluteStoragePath,
   ensureStorageRoot,
   readStoredFile,
+  removeStoredBytes,
   writeStoredBytes,
 } from "./storage";
 
@@ -21,13 +22,7 @@ const keys: string[] = [];
 
 afterAll(async () => {
   for (const key of keys) {
-    const absolute = absoluteStoragePath(key);
-    if (absolute === null) continue;
-    try {
-      await unlink(absolute);
-    } catch {
-      /* missing ok */
-    }
+    await removeStoredBytes(key);
   }
 });
 
@@ -59,4 +54,33 @@ test("writeStoredBytes still accepts Uint8Array for legacy callers", async () =>
   const written = await writeStoredBytes(key, new TextEncoder().encode("legacy"));
   expect(written).not.toBeNull();
   expect(await readStoredFile(key)!.text()).toBe("legacy");
+});
+
+test("removeStoredBytes deletes a present file and returns false when it is already gone", async () => {
+  const key = `gssc5-173-${Date.now()}.bin`;
+  keys.push(key);
+  const written = await writeStoredBytes(key, new TextEncoder().encode("superseded"));
+  expect(written).not.toBeNull();
+
+  expect(await removeStoredBytes(key)).toBe(true);
+  const removed = readStoredFile(key);
+  expect(removed).not.toBeNull();
+  expect(await removed!.exists()).toBe(false);
+  expect(await removeStoredBytes(key)).toBe(false);
+});
+
+test("removeStoredBytes rejects storage keys that escape the root", async () => {
+  expect(await removeStoredBytes("../escape.bin")).toBe(false);
+});
+
+test("removeStoredBytes throws when deletion fails for a reason other than a missing file", async () => {
+  const key = `gssc5-173-dir-${Date.now()}`;
+  const absolute = absoluteStoragePath(key);
+  expect(absolute).not.toBeNull();
+  await mkdir(absolute!);
+  try {
+    await expect(removeStoredBytes(key)).rejects.toThrow();
+  } finally {
+    await rmdir(absolute!);
+  }
 });
