@@ -4,7 +4,9 @@ name: Weekly test optimization
 description: >-
   Analyze the test suite for under/over verification and antipatterns, run the
   full suite and diagnose failures, and adhoc-browser 10 random features;
-  file or refine Kaneo backlog tasks only (no auto-fixes; no duplicate tickets).
+  file or refine Kaneo backlog tasks and write a Project-store report only
+  (no commit, push, or pull request; no product, requirement, or test edits;
+  no duplicate tickets).
 enabled: true
 intervalMinutes: 10080
 runOnStartup: false
@@ -14,7 +16,7 @@ runOnStartup: false
 
 ## Purpose
 
-Analyze the test suite for under/over verification and antipatterns, run the full suite and diagnose failures, and adhoc-browser 10 random site features. File or refine Kaneo backlog tasks only — no auto-fixes.
+Analyze the test suite for under/over verification and antipatterns, run the full suite and diagnose failures, and adhoc-browser 10 random site features. File or refine Kaneo backlog tasks and write the Project-store report only. This run must not commit, push, or open a pull request, and must not edit product software, requirements, or tests.
 
 ## Rules
 
@@ -24,8 +26,7 @@ Analyze the test suite for under/over verification and antipatterns, run the ful
 - Labels Backend/Frontend/Public/Member as fits.
 - Do **not** mark DoR Satisfied; do **not** auto-implement fixes in this run.
 - Prefer the `test` profile + `.agents/skills/test-closeout-review/SKILL.md` criteria to judge findings — do **not** rewrite tests here.
-- **No modifications** to application SW, requirements, or tests during this run — Kaneo backlog + a short weekly report doc only.
-- Write a dated report under the Project store `docs/` when this Project runs it (e.g. `docs/weekly-test-optimize-YYYY-MM-DD.md`). SoftDev landing this task definition must **not** invent a fake run report.
+- **No repository landing.** This run must not commit, push, or open a pull request. Do not edit product software, requirements, or tests. The only outputs are Kaneo backlog tickets and a dated Project-store report (`docs/weekly-test-optimize-YYYY-MM-DD.md`). SoftDev landing this task definition must **not** invent a fake run report.
 - **Cross-scanner:** If `weekly-defect-analysis` or `weekly-third-party-optimize` already has (or would have) the same issue, share one ticket — refine it; do not file twice.
 
 ## Dedupe before create
@@ -50,7 +51,7 @@ Use the GSSC5 Kaneo project via MCP (list/discover projects; do not embed opaque
 ### Phase B — Full suite run + failure diagnosis
 
 1. Run the full test suite via mise under `gssc5-web/` (prefer monorepo tasks documented in `gssc5-web/AGENTS.md`, e.g. `mise test`, `mise run //public:test`, `mise run //members:test`, `mise run //e2e:test`, and backend unit targets beside sources).
-2. On failures: diagnose root cause (test wrong vs SW vs requirements vs flake/env). Do **not** change product code, requirements, or tests in this run.
+2. On failures: diagnose root cause (test wrong vs SW vs requirements vs flake/env). Do **not** change product code, requirements, or tests, and do **not** commit, push, or open a pull request.
 3. Once diagnosed, file/refine a Kaneo backlog task per distinct failure (include failing command, locus, diagnosis, suggested fix direction).
 
 ### Phase C — Adhoc browser QA (10 random features)
@@ -58,8 +59,8 @@ Use the GSSC5 Kaneo project via MCP (list/discover projects; do not embed opaque
 1. Start the local/dev stack as documented (backend + public and/or members as needed).
 2. Manually exercise **10 randomly chosen** site features in a real browser (computer-use / browser tools). Cover a mix of Public and Members when both can run.
 3. Look for quality issues, bugs, and UI/UX improvements.
-4. File Kaneo backlog tasks: **Defect** for bugs / broken quality; **Enhancement** for pure UI/UX improvement ideas that are not defects. Still Planned backlog for Defects; still dedupe. Attach or cite screenshots in the Kaneo description/comment when useful (store under the agent run’s media if available; do not commit binaries to the repo).
+4. File Kaneo backlog tasks: **Defect** for bugs / broken quality; **Enhancement** for pure UI/UX improvement ideas that are not defects. Still Planned backlog for Defects; still dedupe. Attach or cite screenshots in the Kaneo description/comment when useful (store under the agent run’s media if available). Do not commit those files or anything else, and do not push or open a pull request.
 
 ### Report
 
-Report counts: **created** vs **refined** vs **unchanged-skipped** (or none). Write the dated Project store `docs/` report when this Project runs the task.
+Report counts: **created** vs **refined** vs **unchanged-skipped** (or none). Write the dated Project-store report `docs/weekly-test-optimize-YYYY-MM-DD.md` when this Project runs the task. Do not commit that report, do not push, and do not open a pull request.
