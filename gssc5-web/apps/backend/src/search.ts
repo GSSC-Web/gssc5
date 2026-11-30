@@ -4,6 +4,7 @@ import { loadConfig } from "./config";
 import {
   includesInsensitive,
   parseKnownQuery,
+  parseStringArray,
 } from "./content/helpers";
 import {
   siteTreeSearchNodes,
@@ -35,6 +36,10 @@ export type SearchResult = {
   snippet: string;
   href: string;
   kind: SearchKind;
+  /** Public page-data rows are placed on the route for their tag. */
+  publicPlacement?: boolean;
+  placementId?: string;
+  placementTags?: string[];
 };
 
 const SEARCH_QUERY_KEYS = new Set(["q", "frontend", "limit", "kind"]);
@@ -122,6 +127,7 @@ function pushIfMatch(
   title: string,
   searchable: string,
   href: string,
+  placement?: Pick<SearchResult, "publicPlacement" | "placementId" | "placementTags">,
 ): void {
   if (!includesInsensitive(title, query) && !includesInsensitive(searchable, query)) {
     return;
@@ -132,6 +138,7 @@ function pushIfMatch(
     snippet: snippetFrom(snippetSource, query),
     href,
     kind,
+    ...placement,
   });
 }
 
@@ -153,7 +160,11 @@ async function collectPublicCorpus(query: string): Promise<SearchResult[]> {
   for (const row of pageRows) {
     const kind: SearchKind = row.datatype === "announcement" ? "announcement" : "section";
     const title = (row.header ?? "").trim() || kind;
-    pushIfMatch(out, query, kind, title, `${row.header ?? ""}\n${row.body}`, "/");
+    pushIfMatch(out, query, kind, title, `${row.header ?? ""}\n${row.body}`, "/", {
+      publicPlacement: true,
+      placementId: row.id,
+      placementTags: parseStringArray(row.tags),
+    });
   }
 
   const events = await prisma.event.findMany({
@@ -381,10 +392,30 @@ export const search = new Elysia({
       }
 
       // @relation(GSSC-BLLR-479, scope=range_start, role=Implementation)
+      const publicSectionRoute: Record<string, string> = {
+        home: "/",
+        "membership-info": "/membership",
+        leadership: "/leadership",
+        calendar: "/calendar",
+        newsletter: "/newsletters",
+      };
+      const destinationHref = (entry: SearchResult): string => {
+        if (!entry.publicPlacement) return entry.href;
+        if (entry.kind === "announcement" && entry.placementId) {
+          return `/?focusAnnouncement=${encodeURIComponent(entry.placementId)}`;
+        }
+        if (entry.kind === "section") {
+          for (const tag of entry.placementTags ?? []) {
+            const route = publicSectionRoute[tag];
+            if (route !== undefined) return route;
+          }
+        }
+        return entry.href;
+      };
       const projected = results.slice(0, limit).map((entry) => ({
         title: entry.title,
         snippet: entry.snippet,
-        href: entry.href,
+        href: destinationHref(entry),
         kind: entry.kind,
       }));
       return status(200, projected);
