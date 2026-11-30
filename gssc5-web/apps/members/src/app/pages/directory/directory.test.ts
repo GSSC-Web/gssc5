@@ -5,7 +5,7 @@ import { requireAuthGuard } from '../../services/auth-guards';
 import { MemberSession, memberSessionApi } from '../../services/member-session';
 import { directoryApi } from '../../services/directory-api';
 import { nativeElement, setupMembersComponent, textContent } from '../../../test-harness';
-import { DirectoryPage } from './directory';
+import { DIRECTORY_RELOAD_DEBOUNCE_MS, DirectoryPage } from './directory';
 
 function okResponse(data: unknown, status = 200) {
   return {
@@ -134,6 +134,7 @@ async function setupDirectory(options?: {
   }) as typeof directoryApi.createUser;
 
   TestBed.resetTestingModule();
+  vi.useFakeTimers();
   const fixture = await setupMembersComponent(DirectoryPage, {
     providers: [provideRouter(routes)],
   });
@@ -147,7 +148,7 @@ async function setupDirectory(options?: {
   session.displayName.set('Ada Lovelace');
   session.ready.set(true);
   fixture.detectChanges();
-  await fixture.whenStable();
+  await vi.advanceTimersByTimeAsync(DIRECTORY_RELOAD_DEBOUNCE_MS);
   fixture.detectChanges();
   await fixture.whenStable();
 
@@ -163,6 +164,7 @@ async function setupDirectory(options?: {
     inviteCalls,
     createCalls,
     restore: () => {
+      vi.useRealTimers();
       memberSessionApi.challenge = originals.challenge;
       memberSessionApi.getUser = originals.getUser;
       directoryApi.listUsers = originals.listUsers;
@@ -227,10 +229,12 @@ async function settleFilters(
   fixture: Awaited<ReturnType<typeof setupMembersComponent<DirectoryPage>>>,
 ): Promise<void> {
   fixture.detectChanges();
-  await fixture.whenStable();
-  await Promise.resolve();
+  // Reinstalling fake timers drops a debounce already queued by the criteria change.
+  if (!vi.isFakeTimers()) vi.useFakeTimers();
+  await vi.advanceTimersByTimeAsync(DIRECTORY_RELOAD_DEBOUNCE_MS);
   fixture.detectChanges();
   await fixture.whenStable();
+  fixture.detectChanges();
 }
 
 // @relation(GSSC-MLLR-205, scope=range_start, role=Test)
@@ -373,15 +377,31 @@ test('GSSC-MLLR-212 Directory Load And Filter', async () => {
   try {
     expect(listCalls[0]).toEqual({});
     listCalls.length = 0;
+    page.name.set('G');
+    page.name.set('Gr');
     page.name.set('Grace');
     await settleFilters(fixture);
-    expect(listCalls.at(-1)).toEqual({ name: 'Grace' });
+    expect(listCalls).toEqual([{ name: 'Grace' }]);
 
     listCalls.length = 0;
     await page.clearSearch();
     await settleFilters(fixture);
     expect(page.name()).toBe('');
     expect(listCalls.at(-1)).toEqual({});
+
+    directoryApi.listUsers = (async (query: Record<string, string> = {}) => {
+      listCalls.push({ ...query });
+      const stale = query['name'] === 'Ada';
+      await new Promise((resolve) => setTimeout(resolve, stale ? 800 : 50));
+      return okResponse(stale ? [mutedMember] : [fellowMember]);
+    }) as typeof directoryApi.listUsers;
+    page.name.set('Ada');
+    await settleFilters(fixture);
+    page.name.set('Grace');
+    await settleFilters(fixture);
+    await vi.advanceTimersByTimeAsync(800);
+    fixture.detectChanges();
+    expect(page.entries().map((entry) => entry.firstName)).toEqual(['Grace']);
   } finally {
     restore();
   }

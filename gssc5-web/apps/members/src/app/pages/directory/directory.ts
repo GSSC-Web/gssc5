@@ -1,4 +1,6 @@
-import { Component, effect, inject, model, OnInit, signal } from '@angular/core';
+import { Component, effect, inject, model, OnDestroy, OnInit, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { debounceTime, from, Subject, switchMap } from 'rxjs';
 import { ContactRow } from '../../modules/contact-row/contact-row';
 import { FormTextField } from '../../modules/form-text-field/form-text-field';
 import type { AccountRecord } from '../../services/account-api';
@@ -15,14 +17,18 @@ import {
 } from '../../services/directory-api';
 import { MemberSession } from '../../services/member-session';
 
+/** Short debounce, same duration as header quick search, so criteria keystrokes coalesce. */
+export const DIRECTORY_RELOAD_DEBOUNCE_MS = 200;
+
 @Component({
   selector: 'gssc-directory-page',
   imports: [ContactRow, FormTextField],
   templateUrl: './directory.html',
 })
-export class DirectoryPage implements OnInit {
+export class DirectoryPage implements OnInit, OnDestroy {
   private readonly memberSession = inject(MemberSession);
   private readonly filtersReady = signal(false);
+  private readonly criteria$ = new Subject<DirectorySearchFilters>();
   private reloadGeneration = 0;
 
   readonly name = model('');
@@ -59,17 +65,28 @@ export class DirectoryPage implements OnInit {
 
   constructor() {
     // @relation(GSSC-MLLR-212, GSSC-MLLR-226, GSSC-MLLR-227, scope=range_start, role=Implementation)
+    this.criteria$
+      .pipe(
+        debounceTime(DIRECTORY_RELOAD_DEBOUNCE_MS),
+        switchMap((filters) => from(this.reload(filters))),
+        takeUntilDestroyed(),
+      )
+      .subscribe();
+
     effect(() => {
       if (!this.filtersReady()) return;
-      const filters: DirectorySearchFilters = {
+      this.criteria$.next({
         name: this.name(),
         email: this.email(),
         phone: this.phone(),
         address: this.address(),
-      };
-      void this.reload(filters);
+      });
     });
     // @relation(GSSC-MLLR-212, GSSC-MLLR-226, GSSC-MLLR-227, scope=range_end, role=Implementation)
+  }
+
+  ngOnDestroy(): void {
+    this.criteria$.complete();
   }
 
   async ngOnInit(): Promise<void> {
