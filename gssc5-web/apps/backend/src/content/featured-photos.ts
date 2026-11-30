@@ -14,6 +14,13 @@ function runtimePrisma() {
   return getPrisma(loadConfig().DATABASE_URL);
 }
 
+/** Prisma and Response both want a Uint8Array backed by a fresh ArrayBuffer. */
+function imageBytes(input: Uint8Array): Uint8Array<ArrayBuffer> {
+  const copy = new Uint8Array(input.byteLength);
+  copy.set(input);
+  return copy;
+}
+
 // @relation(GSSC-BLLR-523, scope=range_start, role=Implementation)
 /** Store image bytes and an optional description. At most one photo stays designated. */
 export async function saveFeaturedPhoto(input: {
@@ -34,7 +41,7 @@ export async function saveFeaturedPhoto(input: {
     }
     const row = await tx.featuredPhoto.create({
       data: {
-        image: input.image,
+        image: imageBytes(input.image),
         description,
         designated,
       },
@@ -86,7 +93,7 @@ export const featuredPhotos = new Elysia({ prefix: "/featured-photos" })
   .get("/:id", async ({ params, status }) => {
     const image = await readFeaturedPhotoImage(params.id);
     if (image === null) return status(404, "Not Found" as const);
-    return new Response(image, {
+    return new Response(imageBytes(image), {
       headers: { "content-type": "application/octet-stream" },
     });
   });
