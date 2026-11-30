@@ -604,7 +604,7 @@ test('GSSC-MLLR-581 Semantic', async () => {
   await fixture.whenStable();
   expect(page.mode()).toBe('create');
   expect(root.querySelector('gssc-editor')).toBeTruthy();
-  expect(page.editorResourceId()).toBe('section:new');
+  expect(page.editorResourceId()).toMatch(/^section:new:[0-9a-f-]{36}$/);
 });
 // @relation(GSSC-MLLR-581, scope=range_end, role=Test)
 
@@ -699,7 +699,7 @@ test('GSSC-MLLR-588 Editor Mode Selection', async () => {
   const { fixture, page } = await setup();
   page.startCreate();
   expect(page.mode()).toBe('create');
-  expect(page.editorResourceId()).toBe('section:new');
+  expect(page.editorResourceId()).toMatch(/^section:new:[0-9a-f-]{36}$/);
   await selectSection(fixture, 'sec-a');
   expect(page.mode()).toBe('edit');
   expect(page.editorResourceId()).toBe('section:sec-a');

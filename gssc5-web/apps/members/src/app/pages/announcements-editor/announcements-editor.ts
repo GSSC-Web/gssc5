@@ -2,6 +2,7 @@ import { Component, InjectionToken, OnInit, computed, inject, signal } from '@an
 import { Editor } from '../../modules/editor/editor';
 import { FormSelectField } from '../../modules/form-select-field/form-select-field';
 import { FormTextField } from '../../modules/form-text-field/form-text-field';
+import { createSessionResourceId } from '../../services/create-session';
 import {
   announcementsApi,
   type AnnouncementListEntry,
@@ -11,8 +12,6 @@ import {
   isPublicToPublicationTarget,
   publicationTargetToIsPublic,
 } from '../../services/announcements-api';
-
-const CREATE_RESOURCE_ID = 'announcement:new';
 
 export type AnnouncementsApi = typeof announcementsApi;
 
@@ -71,10 +70,12 @@ export class AnnouncementsEditorPage implements OnInit {
     this.templates().map((row) => ({ value: row.cuid, label: row.name })),
   );
 
+  private readonly createSessionId = createSessionResourceId('announcement');
+
   protected readonly editorResourceId = computed(() => {
-    if (this.mode() === 'create') return CREATE_RESOURCE_ID;
+    if (this.mode() === 'create') return this.createSessionId;
     const cuid = this.selectedCuid();
-    return cuid != null ? `announcement:${cuid}` : CREATE_RESOURCE_ID;
+    return cuid != null ? `announcement:${cuid}` : this.createSessionId;
   });
 
   protected readonly editorTitle = computed(() => {

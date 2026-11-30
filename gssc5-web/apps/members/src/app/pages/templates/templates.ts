@@ -6,6 +6,7 @@ import {
 } from '../../modules/form-select-field/form-select-field';
 import { FormTextField } from '../../modules/form-text-field/form-text-field';
 import { MemberSession } from '../../services/member-session';
+import { createSessionResourceId } from '../../services/create-session';
 import {
   ContentTemplateDetail,
   ContentTemplateListEntry,
@@ -144,9 +145,11 @@ export class TemplatesPage implements OnInit {
     () => this.isCreating() || this.selectedCuid() !== null,
   );
 
+  private readonly createSessionId = createSessionResourceId('template');
+
   readonly resourceId = computed(() =>
     this.isCreating()
-      ? 'template:new'
+      ? this.createSessionId
       : `template:${this.selectedCuid() ?? 'none'}`,
   );
 

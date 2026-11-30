@@ -677,9 +677,11 @@ test('GSSC-MLLR-345 Events Page Route', () => {
 // @relation(GSSC-MLLR-346, scope=range_start, role=Test)
 test('GSSC-MLLR-346 Event Exclusive Resource Identity', async () => {
   const { root, fixture, page, restore } = await setupEvents();
+  let createId = '';
   try {
-    expect(page.editorResourceId()).toBe('event:new');
-    expect(root.querySelector('.gssc-editor')?.getAttribute('data-resource-id')).toBe('event:new');
+    createId = page.editorResourceId();
+    expect(createId).toMatch(/^event:new:[0-9a-f-]{36}$/);
+    expect(root.querySelector('.gssc-editor')?.getAttribute('data-resource-id')).toBe(createId);
 
     root.querySelector<HTMLButtonElement>('.gssc-events-catalog__entry-button')!.click();
     fixture.detectChanges();
@@ -688,6 +690,14 @@ test('GSSC-MLLR-346 Event Exclusive Resource Identity', async () => {
     expect(root.querySelector('.gssc-editor')?.getAttribute('data-resource-id')).toBe('event:evt_1');
   } finally {
     restore();
+  }
+
+  const other = await setupEvents();
+  try {
+    expect(other.page.editorResourceId()).toMatch(/^event:new:[0-9a-f-]{36}$/);
+    expect(other.page.editorResourceId()).not.toBe(createId);
+  } finally {
+    other.restore();
   }
 });
 // @relation(GSSC-MLLR-346, scope=range_end, role=Test)
@@ -874,7 +884,9 @@ test('GSSC-MLLR-761 Semantic event copy opens unsaved prefilled draft', async ()
     expect(created).toEqual([]);
     expect(updated).toEqual([]);
     expect(root.querySelectorAll('.gssc-events-catalog__entry').length).toBe(1);
-    expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toBe('event:new');
+    expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toMatch(
+      /^event:new:[0-9a-f-]{36}$/,
+    );
     expect(textContent(root, '.gssc-editor__title')).toBe('Create Event');
     expect(controlValue(root, 'Name')).toBe('Spring Meeting');
     expect(controlValue(root, 'Month')).toBe('3');
@@ -977,7 +989,7 @@ test('GSSC-MLLR-764 Event Copy Prefills Create Draft', async () => {
     expect(page.editingCuid()).toBeNull();
     expect(page.name()).toBe('Spring Meeting');
     expect(page.year()).toBe('2099');
-    expect(page.editorResourceId()).toBe('event:new');
+    expect(page.editorResourceId()).toMatch(/^event:new:[0-9a-f-]{36}$/);
     expect(page.statusMessage()).toContain('Copied');
   } finally {
     restore();

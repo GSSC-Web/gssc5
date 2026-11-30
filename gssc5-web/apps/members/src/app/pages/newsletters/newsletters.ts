@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { Editor } from '../../modules/editor/editor';
 import { FormTextField } from '../../modules/form-text-field/form-text-field';
+import { createSessionResourceId } from '../../services/create-session';
 import { MemberSession } from '../../services/member-session';
 import {
   formatKeywordsInput,
@@ -21,7 +22,6 @@ import {
   type NewsletterMetaFields,
 } from '../../services/newsletters-api';
 
-const NEW_RESOURCE_ID = 'newsletter:new';
 const PENDING_FILE_PATH = 'pending';
 
 type EditorDraft = {
@@ -71,7 +71,8 @@ export class NewslettersPage implements OnInit {
   readonly loading = signal(false);
   readonly saveError = signal<string | null>(null);
   readonly selectedCuid = signal<string | null>(null);
-  readonly resourceId = signal(NEW_RESOURCE_ID);
+  private readonly createSessionId = createSessionResourceId('newsletter');
+  readonly resourceId = signal(this.createSessionId);
 
   readonly volume = model('');
   readonly number = model('');
@@ -177,7 +178,7 @@ export class NewslettersPage implements OnInit {
   // @relation(GSSC-MLLR-357, scope=range_start, role=Implementation)
   beginCreate(): void {
     this.selectedCuid.set(null);
-    this.resourceId.set(NEW_RESOURCE_ID);
+    this.resourceId.set(this.createSessionId);
     this.applyDraft(emptyDraft());
     this.saveError.set(null);
     this.clearInvalidKeys();
