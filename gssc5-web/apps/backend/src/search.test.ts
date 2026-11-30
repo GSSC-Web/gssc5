@@ -205,6 +205,65 @@ test("GSSC-BLLR-479 Site Search Result Projection", async () => {
     expect(typeof hit.href).toBe("string");
     expect(typeof hit.kind).toBe("string");
   }
+
+  const stampRoutes = `routes-${Date.now()}`;
+  const routes: Array<{ tag: string; href: string }> = [
+    { tag: "home", href: "/" },
+    { tag: "membership-info", href: "/membership" },
+    { tag: "leadership", href: "/leadership" },
+    { tag: "calendar", href: "/calendar" },
+    { tag: "newsletter", href: "/newsletters" },
+  ];
+  for (const route of routes) {
+    await prisma.pageDataEntry.create({
+      data: {
+        datatype: "section",
+        header: `Section ${route.tag} ${stampRoutes}`,
+        body: `body ${stampRoutes}`,
+        resources: "[]",
+        tags: JSON.stringify([route.tag]),
+        index: 9100,
+        isPublic: true,
+        createPerm: 0,
+        modifyPerm: 0,
+        deletePerm: 0,
+      },
+    });
+  }
+  const announcement = await prisma.pageDataEntry.create({
+    data: {
+      datatype: "announcement",
+      header: `Announcement ${stampRoutes}`,
+      body: `ann ${stampRoutes}`,
+      resources: "[]",
+      tags: "[]",
+      index: 9101,
+      isPublic: true,
+      createPerm: 0,
+      modifyPerm: 0,
+      deletePerm: 0,
+    },
+  });
+
+  const placed = await getSearch({ q: stampRoutes, frontend: "public", limit: "20" });
+  expect(placed.status).toBe(200);
+  const placedHits = asHits(placed.body);
+  for (const route of routes) {
+    const hit = placedHits.find((row) => row.title === `Section ${route.tag} ${stampRoutes}`);
+    expect(hit?.href).toBe(route.href);
+    expect(hit?.kind).toBe("section");
+  }
+  const announcementHit = placedHits.find((row) => row.kind === "announcement");
+  expect(announcementHit?.href).toBe(`/?focusAnnouncement=${encodeURIComponent(announcement.id)}`);
+
+  const membersPlaced = await getSearch(
+    { q: stampRoutes, frontend: "members", limit: "20" },
+    memberTok,
+  );
+  expect(membersPlaced.status).toBe(200);
+  const membersHits = asHits(membersPlaced.body);
+  expect(membersHits.find((row) => row.kind === "section")?.href).toBe("/page-sections");
+  expect(membersHits.find((row) => row.kind === "announcement")?.href).toBe("/announcements");
 });
 // @relation(GSSC-BLLR-479, scope=range_end, role=Test)
 
