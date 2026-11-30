@@ -817,6 +817,7 @@ test('GSSC-PLLR-310 Lexical', async () => {
   });
   const openRoot = await openEvent(fixture, root, 'evt_cross_week');
   const button = openRoot.querySelector<HTMLElement>('.gssc-calendar-overlay__resource')!;
+  expect(button.classList.contains('font-sans')).toBe(true);
   expect(button.classList.contains('border-gssc-dark-green')).toBe(true);
   expect(button.classList.contains('text-gssc-dark-green')).toBe(true);
   expect(button.classList.contains('bg-gssc-white')).toBe(true);

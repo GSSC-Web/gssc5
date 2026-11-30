@@ -282,6 +282,8 @@ test('GSSC-MLLR-719 Lexical delete uses dark-red chrome', async () => {
   ctx.page.selectEntry(sampleEntries[0]!);
   ctx.fixture.detectChanges();
   const del = ctx.root.querySelector('[data-slot="kvs-delete"]')!;
+  expect(hasClass(del, 'font-sans')).toBe(true);
+  expect(hasClass(del, 'bg-gssc-white')).toBe(true);
   expect(hasClass(del, 'text-gssc-dark-red')).toBe(true);
   expect(hasClass(del, 'border-gssc-dark-red')).toBe(true);
   ctx.restore();

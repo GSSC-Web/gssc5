@@ -287,6 +287,9 @@ test('GSSC-MLLR-132 Lexical', async () => {
   try {
     const section = root.querySelector<HTMLElement>('.gssc-account-member-info')!;
     expect(section.classList.contains('font-sans')).toBe(true);
+    expect(
+      root.querySelector('.gssc-account-member-info__heading')!.classList.contains('text-gssc-dark-green'),
+    ).toBe(true);
   } finally {
     restore();
   }
@@ -450,7 +453,13 @@ test('GSSC-MLLR-143 Lexical', async () => {
   const { root, restore } = await setupAccount();
   try {
     const membership = root.querySelector<HTMLElement>('.gssc-account-account-info__membership')!;
+    expect(membership.classList.contains('font-sans')).toBe(true);
     expect(membership.classList.contains('bg-gssc-gray')).toBe(true);
+    expect(
+      root
+        .querySelector('.gssc-account-account-info__membership-control')!
+        .classList.contains('text-gssc-dark-green'),
+    ).toBe(true);
   } finally {
     restore();
   }
@@ -545,6 +554,9 @@ test('GSSC-MLLR-148 Lexical', async () => {
   try {
     const block = root.querySelector<HTMLElement>('.gssc-account-photo-username')!;
     expect(block.classList.contains('font-sans') || block.parentElement?.classList.contains('font-sans')).toBe(true);
+    expect(
+      root.querySelector('.gssc-account-photo-username__file-label')!.classList.contains('text-gssc-dark-green'),
+    ).toBe(true);
     expect(root.querySelector('.gssc-account-photo-username__file-label')!.textContent).toContain(
       'Account Photo',
     );
@@ -591,6 +603,9 @@ test('GSSC-MLLR-151 Lexical', async () => {
   try {
     const section = root.querySelector<HTMLElement>('.gssc-account-password')!;
     expect(section.classList.contains('font-sans')).toBe(true);
+    expect(
+      root.querySelector('.gssc-account-password__heading')!.classList.contains('text-gssc-dark-green'),
+    ).toBe(true);
   } finally {
     restore();
   }

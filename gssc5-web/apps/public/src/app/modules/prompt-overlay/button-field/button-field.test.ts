@@ -53,6 +53,7 @@ test('GSSC-PLLR-126 Syntactic', async () => {
 test('GSSC-PLLR-127 Lexical', async () => {
   const { fixture, host, root } = await setup();
   const button = root.querySelector<HTMLElement>('.gssc-prompt-button-field')!;
+  expect(button.classList.contains('font-sans')).toBe(true);
   expect(button.classList.contains('border-gssc-dark-green')).toBe(true);
   expect(button.classList.contains('bg-gssc-white')).toBe(true);
   expect(button.classList.contains('hover:bg-gssc-gray')).toBe(true);

@@ -277,10 +277,10 @@ test('GSSC-PLLR-163 Officers Syntactic', async () => {
 // @relation(GSSC-PLLR-164, scope=range_start, role=Test)
 test('GSSC-PLLR-164 Officers Lexical', async () => {
   const { root } = await setupLeadershipPage();
-  expect(textContent(root, '.gssc-officers__title')).toBe('Officers');
-  expect(
-    root.querySelector('.gssc-officers__title')!.classList.contains('text-gssc-dark-green'),
-  ).toBe(true);
+  const title = root.querySelector<HTMLElement>('.gssc-officers__title')!;
+  expect(title.textContent?.trim()).toBe('Officers');
+  expect(title.classList.contains('font-sans')).toBe(true);
+  expect(title.classList.contains('text-gssc-dark-green')).toBe(true);
   expect(cardTitles(root, 'gssc-officers')).toEqual([...OFFICER_OFFICES]);
   expect(root.querySelector('gssc-contact-card-large')).not.toBeNull();
 });
@@ -344,8 +344,19 @@ test('GSSC-PLLR-166 Directors at Large Syntactic', async () => {
 // @relation(GSSC-PLLR-167, scope=range_start, role=Test)
 test('GSSC-PLLR-167 Directors at Large Lexical', async () => {
   const { root } = await setupLeadershipPage();
-  expect(textContent(root, '.gssc-directors-at-large__title')).toBe('Directors at Large');
+  const title = root.querySelector<HTMLElement>('.gssc-directors-at-large__title')!;
+  expect(title.textContent?.trim()).toBe('Directors at Large');
+  expect(title.classList.contains('font-sans')).toBe(true);
+  expect(title.classList.contains('text-gssc-dark-green')).toBe(true);
   expect(cardTitles(root, 'gssc-directors-at-large')).toEqual([...DIRECTOR_AT_LARGE_OFFICES]);
+  const region = root.querySelector('.gssc-directors-at-large')!;
+  const vacant = [...region.querySelectorAll('gssc-contact-card-small')].find(
+    (card) =>
+      card.querySelector('.gssc-contact-card-small__title')?.textContent?.trim() ===
+      'Director at Large 4',
+  )!;
+  expect(textContent(vacant, '.gssc-contact-card-small__vacant')).toBe('Vacant');
+  expect(region.querySelector('gssc-contact-card-small')).not.toBeNull();
 });
 // @relation(GSSC-PLLR-167, scope=range_end, role=Test)
 
@@ -400,10 +411,10 @@ test('GSSC-PLLR-232 Committee Chairs Syntactic', async () => {
 // @relation(GSSC-PLLR-233, scope=range_start, role=Test)
 test('GSSC-PLLR-233 Committee Chairs Lexical', async () => {
   const { root } = await setupLeadershipPage();
-  expect(textContent(root, '.gssc-committee-chairs__title')).toBe('Committee Chairs');
-  expect(
-    root.querySelector('.gssc-committee-chairs__title')!.classList.contains('text-gssc-dark-green'),
-  ).toBe(true);
+  const title = root.querySelector<HTMLElement>('.gssc-committee-chairs__title')!;
+  expect(title.textContent?.trim()).toBe('Committee Chairs');
+  expect(title.classList.contains('font-sans')).toBe(true);
+  expect(title.classList.contains('text-gssc-dark-green')).toBe(true);
   expect(root.querySelector('gssc-contact-card-small')).not.toBeNull();
 });
 // @relation(GSSC-PLLR-233, scope=range_end, role=Test)

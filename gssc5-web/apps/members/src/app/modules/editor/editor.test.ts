@@ -229,6 +229,7 @@ test('GSSC-MLLR-191 Lexical', async () => {
   const { root } = await setupHost();
   const cancel = root.querySelector<HTMLElement>('.gssc-editor__cancel')!;
   expect(cancel.classList.contains('bg-gssc-white')).toBe(true);
+  expect(cancel.classList.contains('font-sans')).toBe(true);
   expect(cancel.classList.contains('border-gssc-dark-green')).toBe(true);
   expect(cancel.classList.contains('text-gssc-dark-green')).toBe(true);
   expect(cancel.textContent?.trim()).toBe('Cancel');

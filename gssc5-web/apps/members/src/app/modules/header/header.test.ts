@@ -884,6 +884,7 @@ test('GSSC-MLLR-457 Syntactic', async () => {
 test('GSSC-MLLR-458 Lexical', async () => {
   const { fixture, root, header } = await setupHeader({ chromeTier: 'wide' });
   const full = root.querySelector<HTMLElement>('.gssc-header__org-name')!;
+  expect(full.classList.contains('font-sans')).toBe(true);
   expect(full.classList.contains('font-medium')).toBe(true);
   expect(full.classList.contains('text-gssc-dark-green')).toBe(true);
   expect(textContent(root, '.gssc-header__org-name--full')).toBe(sampleOrg.organizationName);

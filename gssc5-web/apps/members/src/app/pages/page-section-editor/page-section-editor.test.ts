@@ -376,7 +376,7 @@ test('GSSC-MLLR-268 Syntactic', async () => {
 
 // @relation(GSSC-MLLR-269, scope=range_start, role=Test)
 test('GSSC-MLLR-269 Lexical', async () => {
-  const { root } = await setup();
+  const { root, fixture } = await setup();
   const list = root.querySelector('.gssc-page-section-editor__section-list')!;
   expect(list.className).toContain('border-gssc-gray');
   expect(list.className).toContain('bg-gssc-white');
@@ -384,6 +384,9 @@ test('GSSC-MLLR-269 Lexical', async () => {
   expect(title.className).toContain('text-gssc-dark-green');
   expect(title.className).toContain('font-semibold');
   expect(textContent(root, '.gssc-page-section-editor__section-list-title')).toBe('Catalog');
+  await selectSection(fixture, 'sec-a');
+  const selected = root.querySelector('.gssc-page-section-editor__section-item[data-cuid="sec-a"]')!;
+  expect(selected.className).toContain('bg-gssc-light-green');
 });
 // @relation(GSSC-MLLR-269, scope=range_end, role=Test)
 
@@ -478,6 +481,7 @@ test('GSSC-MLLR-278 Lexical', async () => {
   const { root, fixture } = await setup();
   await selectSection(fixture, 'sec-a');
   const title = root.querySelector('.gssc-page-section-editor__preview-title')!;
+  expect(title.className).toContain('font-sans');
   expect(title.className).toContain('text-gssc-dark-green');
   expect(title.className).toContain('font-semibold');
 });
@@ -816,6 +820,7 @@ test('GSSC-MLLR-683 Unified Catalog Lexical', async () => {
   const catalog = root.querySelector('.gssc-section-catalog')!;
   expect(catalog.className).toContain('border-gssc-gray');
   expect(catalog.className).toContain('font-sans');
+  expect(catalog.className).toContain('text-gssc-dark-green');
   await selectSection(fixture, 'sec-a');
   const selected = root.querySelector('.gssc-page-section-editor__section-item[data-cuid="sec-a"]')!;
   expect(selected.className).toContain('bg-gssc-light-green');
@@ -921,6 +926,7 @@ test('GSSC-MLLR-689 Kind Chrome Lexical', async () => {
   const title = root.querySelector('.gssc-page-section-editor__title')!;
   const lead = root.querySelector('.gssc-page-section-editor__lead')!;
   const status = root.querySelector('[data-slot="editor-status"]')!;
+  expect(title.className).toContain('font-sans');
   expect(title.className).toContain('text-[1.75em]');
   expect(title.className).toContain('font-semibold');
   expect(title.className).toContain('text-gssc-dark-green');
