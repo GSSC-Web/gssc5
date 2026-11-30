@@ -297,11 +297,16 @@ test('GSSC-MLLR-195 Permission Gate', async () => {
   const { root, fixture, host } = await setupHost({ permitted: false });
   expect(editorEl(root).getAttribute('data-editing')).toBe('false');
   expect(root.querySelector('.gssc-editor__save')).toBeNull();
+  expect(root.querySelector('.gssc-editor__cancel')).toBeNull();
+  const session = TestBed.inject(EditorSession);
+  expect(session.isHeldByOther(host.resourceId(), 'someone-else')).toBe(false);
 
   host.permitted.set(true);
   fixture.detectChanges();
+  await fixture.whenStable();
   expect(editorEl(root).getAttribute('data-editing')).toBe('true');
   expect(root.querySelector('.gssc-editor__save')).not.toBeNull();
+  expect(session.isHeldByOther(host.resourceId(), 'someone-else')).toBe(true);
 });
 // @relation(GSSC-MLLR-195, scope=range_end, role=Test)
 

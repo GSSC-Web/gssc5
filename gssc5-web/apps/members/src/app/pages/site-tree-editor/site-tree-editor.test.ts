@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { nativeElement, setupMembersComponent, textContent } from '../../../test-harness';
 import { routes } from '../../app.routes';
+import { EditorSession } from '../../services/editor-session/editor-session';
 import { MemberSession } from '../../services/member-session';
 import {
   siteTreesApi,
@@ -706,3 +707,27 @@ test('GSSC-MLLR-670 Lexical', async () => {
   restore();
 });
 // @relation(GSSC-MLLR-670, scope=range_end, role=Test)
+
+// @relation(GSSC-MLLR-781, scope=range_start, role=Test)
+test('GSSC-MLLR-781 Site tree change without another hold', async () => {
+  const { root, page, fixture, restore } = await setupEditor();
+  const session = TestBed.inject(EditorSession);
+  clickNode(root, 'node_dir');
+  fixture.detectChanges();
+  page.label.set('Members Directory');
+  await page.onSave();
+  fixture.detectChanges();
+  expect(page.statusMessage()).toBe('Saved.');
+  expect(session.isHeldByOther('site-tree:members', 'someone-else')).toBe(false);
+
+  const labelBefore = page.label();
+  siteTreesApi.update = async () => 'contention';
+  page.label.set('Blocked label');
+  await page.onSave();
+  fixture.detectChanges();
+  expect(page.statusMessage()).toBe('Another administrator holds this site tree.');
+  expect(page.tree()?.root.children.some((node) => node.label === 'Blocked label')).toBe(false);
+  expect(labelBefore).toBe('Members Directory');
+  restore();
+});
+// @relation(GSSC-MLLR-781, scope=range_end, role=Test)

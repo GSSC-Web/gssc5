@@ -1,6 +1,7 @@
 import { afterEach, expect, test } from "bun:test";
 
 import { loadConfig } from "../config";
+import { getPrisma } from "../db";
 import {
   bootInProcess,
   cookieHeaderForToken,
@@ -175,5 +176,117 @@ test("GSSC-BLLR-519 Editor Modification Hold", async () => {
   expect(released.status).toBe(204);
   const afterRelease = await send("/editor-mutex", "POST", { json: { resourceId: "section:one" } });
   expect(afterRelease.status).toBe(200);
+
+  const prisma = getPrisma(loadConfig().DATABASE_URL);
+  const modPassword = "mod-secret";
+  const memberOnlyPassword = "member-only-secret";
+  const editorPassword = "news-secret";
+  await prisma.user.create({
+    data: {
+      username: "mutex-mod",
+      primaryEmail: "mutex-mod@example.com",
+      passwordHash: await Bun.password.hash(modPassword, "argon2id"),
+      isAdmin: false,
+      isUserMod: true,
+    },
+  });
+  await prisma.user.create({
+    data: {
+      username: "mutex-member",
+      primaryEmail: "mutex-member@example.com",
+      passwordHash: await Bun.password.hash(memberOnlyPassword, "argon2id"),
+      isAdmin: false,
+      isUserMod: false,
+    },
+  });
+  await prisma.user.create({
+    data: {
+      username: "mutex-news",
+      primaryEmail: "mutex-news@example.com",
+      passwordHash: await Bun.password.hash(editorPassword, "argon2id"),
+      isAdmin: false,
+      isNewsletterEditor: true,
+    },
+  });
+
+  const memberOnly = await establishedLogin(backend, {
+    username: "mutex-member",
+    password: memberOnlyPassword,
+  });
+  expect(memberOnly).not.toBeNull();
+  cookie = cookieHeaderForToken(memberOnly!);
+  const refusedEvent = await send("/editor-mutex", "POST", {
+    json: { resourceId: "event:parade" },
+  });
+  expect(refusedEvent.status).toBe(403);
+  const refusedTree = await send("/editor-mutex", "POST", {
+    json: { resourceId: "site-tree:public" },
+  });
+  expect(refusedTree.status).toBe(403);
+
+  const mod = await establishedLogin(backend, { username: "mutex-mod", password: modPassword });
+  expect(mod).not.toBeNull();
+  cookie = cookieHeaderForToken(mod!);
+  const refusedNews = await send("/editor-mutex", "POST", {
+    json: { resourceId: "newsletter:issue-9" },
+  });
+  expect(refusedNews.status).toBe(403);
+  const heldEvent = await send("/editor-mutex", "POST", { json: { resourceId: "event:parade" } });
+  expect(heldEvent.status).toBe(200);
+
+  const news = await establishedLogin(backend, {
+    username: "mutex-news",
+    password: editorPassword,
+  });
+  expect(news).not.toBeNull();
+  cookie = cookieHeaderForToken(news!);
+  const heldNews = await send("/editor-mutex", "POST", {
+    json: { resourceId: "newsletter:issue-9" },
+  });
+  expect(heldNews.status).toBe(200);
+  const newsBlockedEvent = await send("/editor-mutex", "POST", {
+    json: { resourceId: "event:other-parade" },
+  });
+  expect(newsBlockedEvent.status).toBe(403);
 });
 // @relation(GSSC-BLLR-519, scope=range_end, role=Test)
+
+// @relation(GSSC-BLLR-521, scope=range_start, role=Test)
+test("GSSC-BLLR-521 Site Tree Change Without Another Holder", async () => {
+  resetEditorMutex();
+  backend = (await bootInProcess()).backend;
+  const token = await establishedLogin(backend, {
+    username: memberUsername,
+    password: memberPassword,
+  });
+  expect(token).not.toBeNull();
+  cookie = cookieHeaderForToken(token!);
+
+  const tree = await send("/site-trees/public", "GET");
+  expect(tree.status).toBe(200);
+  const body = JSON.parse(tree.body) as { root: { cuid: string; label: string } };
+  const saved = await send(`/site-trees/public/nodes/${body.root.cuid}`, "PATCH", {
+    json: { label: body.root.label },
+  });
+  expect(saved.status).toBe(200);
+
+  const created = await send("/site-trees/public", "POST", {
+    json: { label: "Extra", path: "/extra", sortOrder: 9, parentId: body.root.cuid },
+  });
+  expect(created.status).toBe(201);
+  const createdBody = JSON.parse(created.body) as { cuid: string };
+  const removed = await send(`/site-trees/public/nodes/${createdBody.cuid}`, "DELETE");
+  expect(removed.status).not.toBe(409);
+
+  const hold = await send("/editor-mutex", "POST", { json: { resourceId: "site-tree:public" } });
+  expect(hold.status).toBe(200);
+  const blocked = await send(`/site-trees/public/nodes/${body.root.cuid}`, "PATCH", {
+    json: { label: `${body.root.label} held` },
+  });
+  expect(blocked.status).toBe(409);
+  expect(blocked.body).toBe("Contention");
+  const reread = await send("/site-trees/public", "GET");
+  const after = JSON.parse(reread.body) as { root: { label: string } };
+  expect(after.root.label).toBe(body.root.label);
+});
+// @relation(GSSC-BLLR-521, scope=range_end, role=Test)
