@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 
 import { beforeAll, expect, setSystemTime, test } from "bun:test";
 
-import { loadConfig } from "../config";
+import { ConfigError, loadConfig } from "../config";
 import { getPrisma } from "../db";
 import {
   DAY_MS,
@@ -428,6 +428,27 @@ test("GSSC-BLLR-319 Expired Login Token Rows Removed", async () => {
 
 // @relation(GSSC-BLLR-11, scope=range_start, role=Test)
 test("GSSC-BLLR-11 Login Token Lifetime", async () => {
+  const absentEnvFile = "/tmp/gssc-bllr11-missing.env";
+  expect(loadConfig({ envFile: absentEnvFile, processEnv: {} }).LOGIN_TOKEN_LIFETIME_DAYS).toBe(7);
+  expect(
+    loadConfig({
+      envFile: absentEnvFile,
+      processEnv: { LOGIN_TOKEN_LIFETIME_DAYS: "1" },
+    }).LOGIN_TOKEN_LIFETIME_DAYS,
+  ).toBe(1);
+  expect(() =>
+    loadConfig({
+      envFile: absentEnvFile,
+      processEnv: { LOGIN_TOKEN_LIFETIME_DAYS: "0" },
+    }),
+  ).toThrow(ConfigError);
+  expect(() =>
+    loadConfig({
+      envFile: absentEnvFile,
+      processEnv: { LOGIN_TOKEN_LIFETIME_DAYS: "-3" },
+    }),
+  ).toThrow(ConfigError);
+
   const start = new Date("2026-06-01T00:00:00.000Z");
   try {
     setEnv("LOGIN_TOKEN_LIFETIME_DAYS", undefined);

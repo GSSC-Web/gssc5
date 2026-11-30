@@ -106,32 +106,6 @@ test("an empty admin username is rejected", () => {
   ).toThrow(ConfigError);
 });
 
-// @relation(GSSC-BLLR-11, scope=range_start, role=Test)
-test("GSSC-BLLR-11 Login Token Lifetime configuration", () => {
-  expect(
-    loadConfig({ envFile: missingEnvFile, processEnv: {} }).LOGIN_TOKEN_LIFETIME_DAYS,
-  ).toBe(7);
-  expect(
-    loadConfig({
-      envFile: missingEnvFile,
-      processEnv: { LOGIN_TOKEN_LIFETIME_DAYS: "1" },
-    }).LOGIN_TOKEN_LIFETIME_DAYS,
-  ).toBe(1);
-  expect(() =>
-    loadConfig({
-      envFile: missingEnvFile,
-      processEnv: { LOGIN_TOKEN_LIFETIME_DAYS: "0" },
-    }),
-  ).toThrow(ConfigError);
-  expect(() =>
-    loadConfig({
-      envFile: missingEnvFile,
-      processEnv: { LOGIN_TOKEN_LIFETIME_DAYS: "-3" },
-    }),
-  ).toThrow(ConfigError);
-});
-// @relation(GSSC-BLLR-11, scope=range_end, role=Test)
-
 test("a non-numeric PORT names that field", () => {
   expect(() =>
     loadConfig({
