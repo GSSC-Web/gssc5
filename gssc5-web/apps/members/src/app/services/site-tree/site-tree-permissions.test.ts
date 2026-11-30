@@ -25,8 +25,8 @@ const adminFlags: SiteTreePermissionFlags = {
   isToolEditor: false,
 };
 
-// @relation(GSSC-MLLR-562, scope=range_start, role=Test)
-test('GSSC-MLLR-562 Semantic path gates', () => {
+/** Helper coverage for path gates; MLLR-562 Test @relation lives in site-tree-editor.test.ts. */
+test('memberMayUseSiteTreePath gates editor destinations', () => {
   expect(normalizeSiteTreePath('/newsletters/')).toBe('/newsletters');
   expect(memberMayUseSiteTreePath('/newsletters', memberFlags)).toBe(false);
   expect(memberMayUseSiteTreePath('/newsletters', adminFlags)).toBe(true);
@@ -45,7 +45,8 @@ test('GSSC-MLLR-562 Semantic path gates', () => {
   expect(memberMayUseSiteTreePath('/research-tools', memberFlags)).toBe(false);
 });
 
-test('GSSC-MLLR-562 Semantic filters nested Members nodes', () => {
+/** Helper coverage for nested permission filtering; MLLR-562 Test @relation lives in site-tree-editor.test.ts. */
+test('filterSiteTreeRootByPermissions omits destinations the member may not use', () => {
   const root: Node = {
     path: '/',
     label: 'Dashboard',
@@ -78,4 +79,3 @@ test('GSSC-MLLR-562 Semantic filters nested Members nodes', () => {
     '/templates',
   ]);
 });
-// @relation(GSSC-MLLR-562, scope=range_end, role=Test)
