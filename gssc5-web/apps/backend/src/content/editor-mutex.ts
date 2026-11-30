@@ -2,7 +2,8 @@ import { Elysia, t } from "elysia";
 
 import { loadConfig } from "../config";
 import { getPrisma } from "../db";
-import { loginTokenCookie, resolveLoginSessionUser, type CookieJar } from "../user/login-session";
+import { hasPerm, openSession, type SessionUser } from "./helpers";
+import { loginTokenCookie, type CookieJar } from "../user/login-session";
 
 /** Header a holder sends on a later modification of the resource it holds. */
 export const EDITOR_MUTEX_HEADER = "x-editor-mutex-secret";
@@ -142,10 +143,33 @@ function blockedModification(request: Request, body: unknown): boolean {
 }
 
 async function requireMember(cookie: CookieJar): Promise<boolean> {
-  const session = await resolveLoginSessionUser(getPrisma(loadConfig().DATABASE_URL), cookie, {
-    id: true,
-  });
+  const session = await openSession(cookie);
   return "user" in session;
+}
+
+// @relation(GSSC-BLLR-519, GSSC-BLLR-521, scope=range_start, role=Implementation)
+/** Permission already required to modify that resource. Admin may modify any of them. */
+async function callerMayHold(user: SessionUser, resourceId: string): Promise<boolean> {
+  if (user.isAdmin) return true;
+  const colon = resourceId.indexOf(":");
+  const prefix = colon === -1 ? resourceId : resourceId.slice(0, colon);
+  const id = colon === -1 ? "" : resourceId.slice(colon + 1);
+  if (prefix === "event") return user.isUserMod;
+  if (prefix === "newsletter") return user.isNewsletterEditor;
+  if (prefix === "site-tree") return false;
+  if (prefix === "publication") return user.isPublicationEditor;
+  if (prefix === "research-tool") return user.isToolEditor;
+  if (prefix === "kvs" || prefix === "template") return false;
+  if (prefix === "section" || prefix === "announcement") {
+    if (id.length === 0 || id.startsWith("new")) return true;
+    const row = await getPrisma(loadConfig().DATABASE_URL).pageDataEntry.findUnique({
+      where: { id },
+      select: { modifyPerm: true },
+    });
+    if (row === null) return true;
+    return hasPerm(user, row.modifyPerm);
+  }
+  return true;
 }
 
 const ResourceBody = t.Object({
@@ -163,11 +187,12 @@ const GrantBody = t.Object({
   intervalMs: t.Integer(),
 });
 
-// @relation(GSSC-BLLR-519, scope=range_start, role=Implementation)
 /**
  * One modification hold per editor resource. The holder passes its secret on
  * later writes. Keepalive extends the hold; silence or release ends it.
- * A write from anyone else is rejected.
+ * A write from anyone else is rejected. A caller who may not modify the
+ * resource is not granted a hold. A site-tree change is rejected only while
+ * a different holder has that tree.
  */
 export const editorMutex = new Elysia({ name: "editor-mutex" })
   .onBeforeHandle({ as: "global" }, ({ request, body }) => {
@@ -176,7 +201,10 @@ export const editorMutex = new Elysia({ name: "editor-mutex" })
   .post(
     "/editor-mutex",
     async ({ body, cookie, status }) => {
-      if (!(await requireMember(cookie))) return status(403, "Forbidden" as const);
+      const session = await openSession(cookie);
+      if ("failure" in session || !(await callerMayHold(session.user, body.resourceId))) {
+        return status(403, "Forbidden" as const);
+      }
       const granted = grant(body.resourceId, body.secret);
       if (granted === "conflict") return status(409, "Contention" as const);
       return granted;
@@ -224,4 +252,4 @@ export const editorMutex = new Elysia({ name: "editor-mutex" })
       },
     },
   );
-// @relation(GSSC-BLLR-519, scope=range_end, role=Implementation)
+// @relation(GSSC-BLLR-519, GSSC-BLLR-521, scope=range_end, role=Implementation)

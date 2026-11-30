@@ -55,6 +55,15 @@ function treeClient(frontend: SiteTreeFrontend): TreeClient {
   return backend['site-trees']({ frontend }) as unknown as TreeClient;
 }
 
+function isContention(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'status' in error &&
+    (error as { status: unknown }).status === 409
+  );
+}
+
 /**
  * Treaty calls for GSSC5-40 site trees (GSSC5-116 Members editor).
  * Mutable object so unit tests can stub without fighting Eden proxies.
@@ -73,9 +82,10 @@ export const siteTreesApi = {
   create: async (
     frontend: SiteTreeFrontend,
     body: SiteTreeCreateBody,
-  ): Promise<SiteTreeNodeEntry | null> => {
+  ): Promise<SiteTreeNodeEntry | 'contention' | null> => {
     try {
       const result = await treeClient(frontend).post(body);
+      if (isContention(result.error)) return 'contention';
       if (result.error || result.data == null || typeof result.data === 'string') {
         return null;
       }
@@ -89,9 +99,10 @@ export const siteTreesApi = {
     frontend: SiteTreeFrontend,
     nodeId: string,
     body: SiteTreeUpdateBody,
-  ): Promise<SiteTreeNodeEntry | null> => {
+  ): Promise<SiteTreeNodeEntry | 'contention' | null> => {
     try {
       const result = await treeClient(frontend).nodes({ nodeId }).patch(body);
+      if (isContention(result.error)) return 'contention';
       if (result.error || result.data == null || typeof result.data === 'string') {
         return null;
       }
@@ -101,9 +112,10 @@ export const siteTreesApi = {
     }
   },
 
-  remove: async (frontend: SiteTreeFrontend, nodeId: string): Promise<boolean> => {
+  remove: async (frontend: SiteTreeFrontend, nodeId: string): Promise<boolean | 'contention'> => {
     try {
       const result = await treeClient(frontend).nodes({ nodeId }).delete();
+      if (isContention(result.error)) return 'contention';
       return !result.error;
     } catch {
       return false;

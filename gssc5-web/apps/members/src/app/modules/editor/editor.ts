@@ -58,6 +58,17 @@ export class Editor extends EditorHost {
   // @relation(GSSC-MLLR-195, scope=range_start, role=Implementation)
   /** Fields accept input when permitted and the resource is not contention-blocked. */
   readonly editing = computed(() => this.permitted() && !this.unavailable());
+
+  /** A member who cannot modify the resource does not take or keep a modification hold. */
+  private clearHoldWhenReadOnly(): boolean {
+    if (this.permitted()) return false;
+    if (this.heldResourceId != null) {
+      this.session.release(this.heldResourceId, this.holderId);
+      this.heldResourceId = null;
+    }
+    this.unavailable.set(false);
+    return true;
+  }
   // @relation(GSSC-MLLR-195, scope=range_end, role=Implementation)
 
   readonly canSave = computed(() => this.editing() && this.dirty());
@@ -71,6 +82,7 @@ export class Editor extends EditorHost {
     effect(() => {
       this.session.revision();
       const id = this.resourceId();
+      if (this.clearHoldWhenReadOnly()) return;
       this.acquireFor(id);
     });
 
@@ -118,6 +130,7 @@ export class Editor extends EditorHost {
 
   // @relation(GSSC-MLLR-196, GSSC-MLLR-198, scope=range_start, role=Implementation)
   private acquireFor(resourceId: string): void {
+    if (!this.permitted()) return;
     if (this.heldResourceId != null && this.heldResourceId !== resourceId) {
       this.session.release(this.heldResourceId, this.holderId);
       this.heldResourceId = null;

@@ -171,6 +171,7 @@ export class SiteTreeEditorPage implements OnInit {
       parentId: parent.cuid,
       sectionTag: fields.sectionTag,
     });
+    if (this.blockedByOtherHold(created)) return;
     if (!created) {
       this.statusMessage.set('Create failed.');
       return;
@@ -194,6 +195,7 @@ export class SiteTreeEditorPage implements OnInit {
       sortOrder: fields.sortOrder,
       sectionTag: fields.sectionTag,
     });
+    if (this.blockedByOtherHold(updated)) return;
     if (!updated) {
       this.statusMessage.set('Save failed.');
       return;
@@ -210,6 +212,7 @@ export class SiteTreeEditorPage implements OnInit {
     if (!cuid || this.isRootSelected()) return;
 
     const ok = await siteTreesApi.remove(this.frontend(), cuid);
+    if (this.blockedByOtherHold(ok)) return;
     if (!ok) {
       this.statusMessage.set('Delete failed.');
       return;
@@ -240,9 +243,11 @@ export class SiteTreeEditorPage implements OnInit {
     const first = await siteTreesApi.update(this.frontend(), cuid, {
       sortOrder: neighborOrder,
     });
+    if (this.blockedByOtherHold(first)) return;
     const second = await siteTreesApi.update(this.frontend(), neighbor.cuid, {
       sortOrder: currentOrder,
     });
+    if (this.blockedByOtherHold(second)) return;
     if (!first || !second) {
       this.statusMessage.set('Reorder failed.');
       return;
@@ -251,6 +256,15 @@ export class SiteTreeEditorPage implements OnInit {
     await this.reloadTree(cuid);
   }
   // @relation(GSSC-MLLR-536, scope=range_end, role=Implementation)
+
+  // @relation(GSSC-MLLR-781, scope=range_start, role=Implementation)
+  /** Another administrator's hold leaves the tree unchanged and says so. */
+  private blockedByOtherHold(result: unknown): result is 'contention' {
+    if (result !== 'contention') return false;
+    this.statusMessage.set('Another administrator holds this site tree.');
+    return true;
+  }
+  // @relation(GSSC-MLLR-781, scope=range_end, role=Implementation)
 
   // @relation(GSSC-MLLR-538, scope=range_start, role=Implementation)
   onDiscard(): void {
