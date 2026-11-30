@@ -228,6 +228,21 @@ async function fillRequiredFields(
   await fixture.whenStable();
 }
 
+function controlValue(root: HTMLElement, label: string): string | undefined {
+  const fields = Array.from(
+    root.querySelectorAll('gssc-form-text-field, gssc-form-select-field'),
+  );
+  const field = fields.find((node) => {
+    const text =
+      node
+        .querySelector('.gssc-form-text-field__label, .gssc-form-select-field__label')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim() ?? '';
+    return text === label || text === `${label} *`;
+  });
+  return field?.querySelector<HTMLInputElement | HTMLSelectElement>('input, select')?.value;
+}
+
 async function markDirty(
   fixture: { detectChanges: () => void; whenStable: () => Promise<unknown> },
   root: HTMLElement,
@@ -863,25 +878,108 @@ test('GSSC-MLLR-756 Events Catalog Lists Filtered Entries', async () => {
 });
 // @relation(GSSC-MLLR-756, scope=range_end, role=Test)
 
-// @relation(GSSC-MLLR-761, GSSC-MLLR-762, GSSC-MLLR-763, scope=range_start, role=Test)
-test('GSSC-MLLR-761/762/763 Event Copy to New Control', async () => {
-  const { root, fixture, restore } = await setupEvents();
+// @relation(GSSC-MLLR-761, scope=range_start, role=Test)
+test('GSSC-MLLR-761 Semantic event copy opens unsaved prefilled draft', async () => {
+  const { root, fixture, created, updated, restore } = await setupEvents();
   try {
-    const copy = root.querySelector<HTMLButtonElement>('[data-slot="events-copy"]')!;
-    expect(copy).toBeTruthy();
-    expect(copy.disabled).toBe(true);
-    expect(copy.textContent?.trim()).toBe('Copy to New Event');
-    expect(copy.className).toContain('text-gssc-dark-green');
-    expect(copy.className).toContain('font-sans');
     root.querySelector<HTMLButtonElement>('.gssc-events-catalog__entry-button')!.click();
     fixture.detectChanges();
     await fixture.whenStable();
-    expect(copy.disabled).toBe(false);
+    root.querySelector<HTMLButtonElement>('[data-slot="events-copy"]')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(created).toEqual([]);
+    expect(updated).toEqual([]);
+    expect(root.querySelectorAll('.gssc-events-catalog__entry').length).toBe(1);
+    expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toBe('event:new');
+    expect(textContent(root, '.gssc-editor__title')).toBe('Create Event');
+    expect(controlValue(root, 'Name')).toBe('Spring Meeting');
+    expect(controlValue(root, 'Month')).toBe('3');
+    expect(controlValue(root, 'Day')).toBe('15');
+    expect(controlValue(root, 'Year')).toBe('2099');
+    expect(controlValue(root, 'Announcement Start Month')).toBe('3');
+    expect(controlValue(root, 'Announcement Start Day')).toBe('1');
+    expect(controlValue(root, 'Announcement Start Year')).toBe('2099');
+    expect(controlValue(root, 'Time')).toBe('19:00');
+    expect(controlValue(root, 'Duration')).toBe('2h');
+    expect(controlValue(root, 'Location')).toBe('Hall A');
+    expect(controlValue(root, 'Header')).toBe('Spring Meeting');
+    expect(controlValue(root, 'Body')).toBe('Agenda details');
+    expect(controlValue(root, 'Visibility')).toBe('public');
+
+    await markDirty(fixture, root);
+    root.querySelector<HTMLButtonElement>('.gssc-editor__save')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(created.length).toBe(1);
+    expect(updated).toEqual([]);
   } finally {
     restore();
   }
 });
-// @relation(GSSC-MLLR-761, GSSC-MLLR-762, GSSC-MLLR-763, scope=range_end, role=Test)
+// @relation(GSSC-MLLR-761, scope=range_end, role=Test)
+
+// @relation(GSSC-MLLR-762, scope=range_start, role=Test)
+test('GSSC-MLLR-762 Syntactic event copy heading row and enabled rules', async () => {
+  const allowed = await setupEvents();
+  try {
+    const copy = allowed.root.querySelector<HTMLButtonElement>('[data-slot="events-copy"]')!;
+    const create = allowed.root.querySelector<HTMLButtonElement>('.gssc-events-new')!;
+    const heading = allowed.root.querySelector('.gssc-events-catalog__heading')!;
+    const headingRow = heading.parentElement!;
+    expect(copy).toBeTruthy();
+    expect(create.textContent?.trim()).toBe('New Event');
+    expect(allowed.root.querySelector('.gssc-events-catalog')!.contains(headingRow)).toBe(true);
+    expect(headingRow.contains(copy)).toBe(true);
+    expect(headingRow.contains(create)).toBe(true);
+    expect(copy.nextElementSibling).toBe(create);
+    expect(copy.disabled).toBe(true);
+
+    allowed.root.querySelector<HTMLButtonElement>('.gssc-events-catalog__entry-button')!.click();
+    allowed.fixture.detectChanges();
+    await allowed.fixture.whenStable();
+    expect(textContent(allowed.root, '.gssc-editor__title')).toBe('Modify Event');
+    expect(copy.disabled).toBe(false);
+
+    create.click();
+    allowed.fixture.detectChanges();
+    await allowed.fixture.whenStable();
+    expect(copy.disabled).toBe(true);
+  } finally {
+    allowed.restore();
+  }
+
+  const denied = await setupEvents({
+    viewer: { cuid: 'user_1', isUserMod: false, isAdmin: false },
+  });
+  try {
+    const copy = denied.root.querySelector<HTMLButtonElement>('[data-slot="events-copy"]')!;
+    const heading = denied.root.querySelector('.gssc-events-catalog__heading')!;
+    expect(heading.parentElement!.contains(copy)).toBe(true);
+    denied.root.querySelector<HTMLButtonElement>('.gssc-events-catalog__entry-button')!.click();
+    denied.fixture.detectChanges();
+    await denied.fixture.whenStable();
+    expect(copy.disabled).toBe(true);
+  } finally {
+    denied.restore();
+  }
+});
+// @relation(GSSC-MLLR-762, scope=range_end, role=Test)
+
+// @relation(GSSC-MLLR-763, scope=range_start, role=Test)
+test('GSSC-MLLR-763 Lexical event copy theme', async () => {
+  const { root, restore } = await setupEvents();
+  try {
+    const copy = root.querySelector<HTMLButtonElement>('[data-slot="events-copy"]')!;
+    expect(copy.textContent?.trim()).toBe('Copy to New Event');
+    expect(copy.className).toContain('font-sans');
+    expect(copy.className).toContain('text-gssc-dark-green');
+  } finally {
+    restore();
+  }
+});
+// @relation(GSSC-MLLR-763, scope=range_end, role=Test)
 
 // @relation(GSSC-MLLR-764, scope=range_start, role=Test)
 test('GSSC-MLLR-764 Event Copy Prefills Create Draft', async () => {

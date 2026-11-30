@@ -134,6 +134,21 @@ async function typeField(
   await fixture.whenStable();
 }
 
+function controlValue(root: HTMLElement, label: string): string | undefined {
+  const fields = Array.from(
+    root.querySelectorAll('gssc-form-text-field, gssc-form-select-field'),
+  );
+  const field = fields.find((node) => {
+    const text =
+      node
+        .querySelector('.gssc-form-text-field__label, .gssc-form-select-field__label')
+        ?.textContent?.replace(/\s+/g, ' ')
+        .trim() ?? '';
+    return text === label || text === `${label} *`;
+  });
+  return field?.querySelector<HTMLInputElement | HTMLSelectElement>('input, select')?.value;
+}
+
 async function chooseSelect(
   fixture: { detectChanges: () => void; whenStable: () => Promise<unknown> },
   root: HTMLElement,
@@ -582,25 +597,93 @@ test('GSSC-MLLR-748 Announcement Delete Persists And Refreshes', async () => {
 });
 // @relation(GSSC-MLLR-748, scope=range_end, role=Test)
 
-// @relation(GSSC-MLLR-757, GSSC-MLLR-758, GSSC-MLLR-759, scope=range_start, role=Test)
-test('GSSC-MLLR-757/758/759 Announcement Copy to New Control', async () => {
+// @relation(GSSC-MLLR-757, scope=range_start, role=Test)
+test('GSSC-MLLR-757 Semantic announcement copy opens unsaved prefilled draft', async () => {
+  const api = createMockApi({
+    list: [sampleAnnouncement({ cuid: 'a1', body: 'Source body', header: 'Source', isPublic: false })],
+    templates: [{ cuid: 't1', name: 'Public' }],
+  });
+  api.get = async () =>
+    sampleAnnouncement({
+      cuid: 'a1',
+      body: 'Source body',
+      header: 'Source',
+      isPublic: false,
+    });
+  const { root, fixture } = await setupPage(api);
+  root.querySelector<HTMLButtonElement>('.gssc-announcement-catalog__item')!.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  root.querySelector<HTMLButtonElement>('[data-slot="announcement-copy"]')!.click();
+  await flushAsync(fixture);
+
+  expect(api.createCalls).toEqual([]);
+  expect(api.updateCalls).toEqual([]);
+  expect(root.querySelectorAll('.gssc-announcement-catalog__item').length).toBe(1);
+  expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toBe(
+    'announcement:new',
+  );
+  expect(textContent(root, '.gssc-editor__title')).toBe('New announcement');
+  expect(controlValue(root, 'Header')).toBe('Source');
+  expect(controlValue(root, 'Body')).toBe('Source body');
+  expect(controlValue(root, 'Publication Target')).toBe('members');
+
+  await chooseSelect(fixture, root, 'Content Template', 't1');
+  await clickSave(fixture, root);
+  expect(api.createCalls).toEqual([
+    { body: 'Source body', templateId: 't1', header: 'Source' },
+  ]);
+});
+// @relation(GSSC-MLLR-757, scope=range_end, role=Test)
+
+// @relation(GSSC-MLLR-758, scope=range_start, role=Test)
+test('GSSC-MLLR-758 Syntactic announcement copy heading row and enabled rules', async () => {
   const api = createMockApi({
     list: [sampleAnnouncement({ cuid: 'a1', body: 'Source body', header: 'Source' })],
     templates: [{ cuid: 't1', name: 'Public' }],
   });
   const { root, fixture } = await setupPage(api);
   const copy = root.querySelector<HTMLButtonElement>('[data-slot="announcement-copy"]')!;
+  const create = root.querySelector<HTMLButtonElement>('.gssc-announcement-catalog__create')!;
+  const heading = root.querySelector('.gssc-announcement-catalog__heading')!;
+  const headingRow = heading.parentElement!;
   expect(copy).toBeTruthy();
+  expect(create.textContent?.trim()).toBe('New announcement');
+  expect(root.querySelector('.gssc-announcement-catalog')!.contains(headingRow)).toBe(true);
+  expect(headingRow.contains(copy)).toBe(true);
+  expect(headingRow.contains(create)).toBe(true);
+  expect(copy.nextElementSibling).toBe(create);
   expect(copy.disabled).toBe(true);
-  expect(copy.textContent?.trim()).toBe('Copy to New Announcement');
-  expect(copy.className).toContain('text-gssc-dark-green');
-  expect(copy.className).toContain('font-sans');
+
+  create.click();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  expect(copy.disabled).toBe(true);
+
   root.querySelector<HTMLButtonElement>('.gssc-announcement-catalog__item')!.click();
   fixture.detectChanges();
   await fixture.whenStable();
   expect(copy.disabled).toBe(false);
+
+  api.failUpdate = true;
+  await typeField(fixture, root, 'Body', 'Denied edit');
+  await clickSave(fixture, root);
+  expect(copy.disabled).toBe(true);
 });
-// @relation(GSSC-MLLR-757, GSSC-MLLR-758, GSSC-MLLR-759, scope=range_end, role=Test)
+// @relation(GSSC-MLLR-758, scope=range_end, role=Test)
+
+// @relation(GSSC-MLLR-759, scope=range_start, role=Test)
+test('GSSC-MLLR-759 Lexical announcement copy theme', async () => {
+  const api = createMockApi({
+    list: [sampleAnnouncement({ cuid: 'a1', body: 'Source body', header: 'Source' })],
+  });
+  const { root } = await setupPage(api);
+  const copy = root.querySelector<HTMLButtonElement>('[data-slot="announcement-copy"]')!;
+  expect(copy.textContent?.trim()).toBe('Copy to New Announcement');
+  expect(copy.className).toContain('font-sans');
+  expect(copy.className).toContain('text-gssc-dark-green');
+});
+// @relation(GSSC-MLLR-759, scope=range_end, role=Test)
 
 // @relation(GSSC-MLLR-760, scope=range_start, role=Test)
 test('GSSC-MLLR-760 Announcement Copy Prefills Create Draft', async () => {
