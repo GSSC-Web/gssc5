@@ -94,7 +94,7 @@ test("GSSC-BLLR-7 Password Match", async () => {
 });
 // @relation(GSSC-BLLR-7, scope=range_end, role=Test)
 
-// @relation(GSSC-BLLR-491, GSSC-BLLR-492, scope=range_start, role=Test)
+// @relation(GSSC-BLLR-491, scope=range_start, role=Test)
 test("GSSC-BLLR-491 Soft-Deleted Login Forbidden", async () => {
   const softUsername = `soft-login-${randomUUID().slice(0, 8)}`;
   const softEmail = `${softUsername}@example.com`;
@@ -109,43 +109,46 @@ test("GSSC-BLLR-491 Soft-Deleted Login Forbidden", async () => {
     },
   });
 
-  await expectForbidden({ password: softPassword, username: softUsername });
-  await expectForbidden({ password: softPassword, primaryEmail: softEmail });
-  expect(await establishedLogin(backend, { password: softPassword, username: softUsername })).toBeNull();
+  for (const json of [
+    { password: softPassword, username: softUsername },
+    { password: softPassword, primaryEmail: softEmail },
+  ]) {
+    const response = await postJsonResponse(backend, "/login", json);
+    expect(response.status).toBe(403);
+    expect(loginTokenFromSetCookie(response.headers)).toBeNull();
+  }
+  expect(await prisma().loginToken.count({ where: { userId: softUser.id } })).toBe(0);
+});
+// @relation(GSSC-BLLR-491, scope=range_end, role=Test)
 
-  await prisma().user.update({
-    where: { id: softUser.id },
-    data: { deletedAt: null },
+// @relation(GSSC-BLLR-492, scope=range_start, role=Test)
+test("GSSC-BLLR-492 Soft-Deleted Login Session Rejected", async () => {
+  const sessionUsername = `soft-session-${randomUUID().slice(0, 8)}`;
+  const sessionEmail = `${sessionUsername}@example.com`;
+  const sessionPassword = "soft-session-secret";
+  const passwordHash = await Bun.password.hash(sessionPassword, "argon2id");
+  const sessionUser = await prisma().user.create({
+    data: {
+      username: sessionUsername,
+      primaryEmail: sessionEmail,
+      passwordHash,
+    },
   });
+
   const token = await establishedLogin(backend, {
-    password: softPassword,
-    username: softUsername,
+    password: sessionPassword,
+    username: sessionUsername,
   });
   expect(token).toEqual(expect.any(String));
+  expect(classifyReport(await challenge(backend, token ?? ""))).toBe("valid");
 
   await prisma().user.update({
-    where: { id: softUser.id },
+    where: { id: sessionUser.id },
     data: { deletedAt: new Date() },
   });
-  const forbidden = await backend(
-    new Request("http://127.0.0.1/users", {
-      headers: { cookie: cookieHeaderForToken(token ?? "") },
-    }),
-  );
-  expect(forbidden.status).toBe(403);
-
-  await prisma().user.update({
-    where: { id: softUser.id },
-    data: { deletedAt: null },
-  });
-  const restored = await backend(
-    new Request("http://127.0.0.1/users", {
-      headers: { cookie: cookieHeaderForToken(token ?? "") },
-    }),
-  );
-  expect(restored.status).toBe(200);
+  expect(classifyReport(await challenge(backend, token ?? ""))).toBe("invalid");
 });
-// @relation(GSSC-BLLR-491, GSSC-BLLR-492, scope=range_end, role=Test)
+// @relation(GSSC-BLLR-492, scope=range_end, role=Test)
 
 // @relation(GSSC-BLLR-8, scope=range_start, role=Test)
 test("GSSC-BLLR-8 Login Token Issued", async () => {
