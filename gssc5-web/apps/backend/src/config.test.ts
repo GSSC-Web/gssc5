@@ -50,6 +50,7 @@ DATABASE_URL=''
     SMTP_PASSWORD: "",
     SMTP_FROM: "",
     FILE_STORAGE_ROOT: "./data/files",
+    EDITOR_MUTEX_KEEPALIVE_MS: 30_000,
   });
   expect(loadConfig({ envFile: missingEnvFile, processEnv: {} })).toEqual({
     PORT: 3000,
@@ -69,6 +70,7 @@ DATABASE_URL=''
     SMTP_PASSWORD: "",
     SMTP_FROM: "",
     FILE_STORAGE_ROOT: "./data/files",
+    EDITOR_MUTEX_KEEPALIVE_MS: 30_000,
   });
 });
 
