@@ -8304,15 +8304,18 @@ RELATIONS:
 UID: GSSC-BLLR-479
 TITLE: Site Search Result Projection
 STATEMENT: >>>
-The GSSC Website Unified Backend SHALL include a title, a snippet, a destination path, and a kind in each site search result entry.
+The GSSC Website Unified Backend SHALL include a title, a snippet, a destination path, and a kind in each site search result entry, with a public page-data section's destination path being the public route for the tag that places that section (home at /, membership-info at /membership, leadership at /leadership, calendar at /calendar, and newsletter at /newsletters) and a public announcement's destination path being the home page with focusAnnouncement set to that announcement.
 <<<
 RATIONALE: >>>
-Frontends render and navigate from this projection without a second fetch for summary fields.
+Frontends render and navigate from this projection without a second fetch for summary fields. A public section opens the page that presents that section's tag, not a placeholder home path for every section. A public announcement opens the home announcements display focused on that announcement. Site-tree, event, publication, research-tool, and newsletter catalog destinations stay as they are, and members-frontend destinations are unchanged.
 <<<
 DERIVED: False
 VERIFICATION_METHOD: Test
-CHANGE_DRIVER: GSSC5-106
-REVIEW_STATUS: Approved
+CHANGE_DRIVER: >>>
+GSSC5-106
+GSSC5-192
+<<<
+REVIEW_STATUS: Changed
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-BHLR-234
