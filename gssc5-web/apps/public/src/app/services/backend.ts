@@ -35,8 +35,10 @@ function isTreatyJsonLikeContentType(contentType: string | null): boolean {
 }
 
 export const backend = treaty<App>(BACKEND_ORIGIN, {
-  // Include the Login Token cookie on credentialed browser requests.
-  fetch: { credentials: "include" },
+  // Public pages stay public-only. Omitting credentials keeps a Login Token
+  // cookie from widening announcement, event, and section lists. The members
+  // app still sends that cookie.
+  fetch: { credentials: "omit" },
   // Stored-file GET returns binary bodies; hand the Response through so callers
   // can .blob() (default Treaty parsing would text-decode non-JSON MIME types).
   onResponse: (response) => {
