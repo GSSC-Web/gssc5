@@ -10388,16 +10388,17 @@ TITLE: Editor Mutex
 UID: GSSC-BLLR-519
 TITLE: Editor Modification Hold
 STATEMENT: >>>
-The GSSC Website Unified Backend SHALL grant one modification hold per resource to a single holder who is permitted to modify that resource, identified by a secret that holder passes on later requests, extend that hold when the holder keeps it, end the hold when the holder releases it or stops keeping it, reject a modification that would overwrite the resource while a different holder has the hold, refuse the hold to a caller who is not permitted to modify that resource so that caller neither holds nor blocks a caller who is, and take the time allowed between keep requests from backend configuration, while different resources may be held at the same time.
+The GSSC Website Unified Backend SHALL grant one modification hold per resource to a single holder who is permitted to modify that resource, identified by a secret that holder passes on later requests, extend that hold when the holder keeps it, end the hold when the holder releases it or stops keeping it, reject a modification that would overwrite the resource while a different holder has the hold, refuse the hold to a caller who is not permitted to modify that resource so that caller neither holds nor blocks a caller who is, and take the time allowed between keep requests from backend configuration, while different resources, including two unsaved creates of the same catalog, may be held at the same time.
 <<<
 RATIONALE: >>>
-GSSC-BHLR-166 requires a mutex and does not define enforcement. A holder secret on the existing request/response API covers every editor instance that can collide, including a second tab of the same member. A save that would overwrite data is rejected instead of waiting. The keepalive interval is configuration so a disappeared holder does not lock the resource forever. Permission is the permission already required to modify that resource: a user moderator for events, and an administrator is a user moderator; a newsletter editor or an administrator for newsletters; an administrator for site trees. A caller who lacks that permission is not a holder.
+GSSC-BHLR-166 requires a mutex and does not define enforcement. A holder secret on the existing request/response API covers every editor instance that can collide, including a second tab of the same member. A save that would overwrite data is rejected instead of waiting. The keepalive interval is configuration so a disappeared holder does not lock the resource forever. Permission is the permission already required to modify that resource: a user moderator for events, and an administrator is a user moderator; a newsletter editor or an administrator for newsletters; an administrator for site trees. A caller who lacks that permission is not a holder. Two unsaved creates of the same catalog are different resources when each editor instance has its own create session, so both may be held. One stored resource still has a single holder.
 <<<
 DERIVED: True
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: >>>
 GSSC5-188
 GSSC5-194
+GSSC5-195
 <<<
 REVIEW_STATUS: Changed
 RELATIONS:

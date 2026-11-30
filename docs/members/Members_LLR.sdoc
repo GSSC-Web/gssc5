@@ -121,6 +121,7 @@ GSSC-202 Members Key-Value Store Editor owns GSSC-MLLR-708 through GSSC-MLLR-729
 GSSC5-148 PDE delete owns GSSC-MLLR-741 through GSSC-MLLR-752 (exact end 752; band 741–780); GSSC5-149 events Past/Future/All filter owns GSSC-MLLR-753 through GSSC-MLLR-756; GSSC5-150 Copy to New owns GSSC-MLLR-757 through GSSC-MLLR-764; HLR GSSC-MHLR-116..118.
 GSSC5-170 Directory name required / no username card title owns GSSC-MLLR-768 (exact end 768; band 768–780 continues after PDE) and CHANGE_DRIVER on GSSC-MLLR-228, 604, 624, 226.
 GSSC5-194 Read-only editor holds owns GSSC-MLLR-781 (exact end 781; band 781–800) and CHANGE_DRIVER on GSSC-MLLR-195 and GSSC-MLLR-196; BLLR GSSC-BLLR-519 append and GSSC-BLLR-521.
+GSSC5-195 Per-instance create sessions owns GSSC-MLLR-782 (exact end 782; continues band 781–800) and CHANGE_DRIVER on GSSC-MLLR-346 and GSSC-BLLR-519.
 Do not reuse numbers already claimed by another ticket.
 <<<
 
@@ -8829,15 +8830,18 @@ RELATIONS:
 UID: GSSC-MLLR-346
 TITLE: Event Exclusive Resource Identity
 STATEMENT: >>>
-While creating a new event, the Event Editor Host SHALL use a create-session exclusive-edit resource identity distinct from every stored event identity, and while modifying a stored event SHALL use that event's identity as the exclusive-edit resource identity.
+While creating a new event, the Event Editor Host SHALL use a create-session exclusive-edit resource identity that belongs to that editor instance alone and is distinct from every stored event and from every other editor instance's create session, and while modifying a stored event use that event's identity as the exclusive-edit resource identity.
 <<<
 RATIONALE: >>>
-Distinct resource identities let different events be edited concurrently while the same event stays exclusive, matching Generic Editor session rules.
+A create session is that editor instance, not one website-wide lock. Two members who may create events can both hold a create session and both save a new event. The same stored event stays exclusive.
 <<<
 DERIVED: True
 VERIFICATION_METHOD: Test
-CHANGE_DRIVER: GSSC5-95
-REVIEW_STATUS: Approved
+CHANGE_DRIVER: >>>
+GSSC5-95
+GSSC5-195
+<<<
+REVIEW_STATUS: Changed
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-MHLR-48
@@ -13634,6 +13638,54 @@ REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-MHLR-118
+  ROLE: Refines
+
+[[/SECTION]]
+
+[[SECTION]]
+UID: GSSC-MLLR-CREATE-SESSION-IDENTITY
+TITLE: Create Session Identity
+
+[REQUIREMENT]
+UID: GSSC-MLLR-782
+TITLE: Per-Instance Create Session
+STATEMENT: >>>
+While creating an unsaved newsletter, page section, announcement, publication, research tool, template, or key-value entry, that editor instance SHALL use a create-session modification identity that belongs to that instance alone and is distinct from every stored row of that catalog and from every other editor instance's create session.
+<<<
+RATIONALE: >>>
+A create session is that editor instance, not one website-wide lock such as a single shared create identity for the catalog. Two members who are allowed to create in that catalog can both have the create form open and both save a new row. Two members still cannot overwrite one stored row at the same time. Event create sessions are GSSC-MLLR-346.
+<<<
+DERIVED: True
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: GSSC5-195
+REVIEW_STATUS: Changed
+RELATIONS:
+- TYPE: Parent
+  VALUE: GSSC-MHLR-24
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-40
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-43
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-49
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-52
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-54
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-95
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-97
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-MHLR-115
   ROLE: Refines
 
 [[/SECTION]]
