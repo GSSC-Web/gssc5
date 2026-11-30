@@ -10031,6 +10031,24 @@ RELATIONS:
   VALUE: GSSC-BHLR-85
   ROLE: Refines
 
+[REQUIREMENT]
+UID: GSSC-BLLR-520
+TITLE: Account Photo Upload Soft-Deleted User
+STATEMENT: >>>
+When an account-photo upload names a soft-deleted user and the caller is not an administrator, the GSSC Website Unified Backend SHALL report that user as not found and leave both the stored photo and the account photo field unchanged. An administrator MAY still store a photo for a soft-deleted user.
+<<<
+RATIONALE: >>>
+A soft-deleted member cannot log in, so this is not a self-upload. A user moderator is not an administrator. The same caller and target are not found on user update, and that update writes nothing. An upload for a user who is not soft-deleted stays the authenticated upload already required, including a self-upload and a user-moderator upload. An administrator is a user moderator for other gates; this not-found check is the administrator exception.
+<<<
+DERIVED: True
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: GSSC5-191
+REVIEW_STATUS: Changed
+RELATIONS:
+- TYPE: Parent
+  VALUE: GSSC-BHLR-85
+  ROLE: Refines
+
 [[/SECTION]]
 
 [[SECTION]]
