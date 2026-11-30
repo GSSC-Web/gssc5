@@ -2,6 +2,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Editor } from '../../modules/editor/editor';
 import { FormTextField } from '../../modules/form-text-field/form-text-field';
 import { MemberSession } from '../../services/member-session';
+import { createSessionResourceId } from '../../services/create-session';
 import { KeyValueEntry, kvsApi } from '../../services/kvs-api';
 
 type KvDraft = {
@@ -41,9 +42,11 @@ export class KvsEditorPage implements OnInit {
     () => this.isCreating() || this.selectedKey() !== null,
   );
 
+  private readonly createSessionId = createSessionResourceId('kvs');
+
   readonly resourceId = computed(() =>
     this.isCreating()
-      ? 'kvs:new'
+      ? this.createSessionId
       : `kvs:${this.selectedKey() ?? 'none'}`,
   );
 

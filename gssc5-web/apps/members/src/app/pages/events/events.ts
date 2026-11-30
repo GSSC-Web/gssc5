@@ -7,6 +7,7 @@ import {
   EventRecord,
   eventsApi,
 } from '../../services/events-api';
+import { createSessionResourceId } from '../../services/create-session';
 import { MemberSession } from '../../services/member-session';
 
 export type EventForm = {
@@ -24,8 +25,6 @@ export type EventForm = {
   body: string;
   visibility: string;
 };
-
-const CREATE_RESOURCE = 'event:new';
 
 const emptyForm = (): EventForm => ({
   name: '',
@@ -198,10 +197,12 @@ export class EventsPage implements OnInit {
   });
   // @relation(GSSC-MLLR-753, GSSC-MLLR-756, scope=range_end, role=Implementation)
 
+  private readonly createSessionId = createSessionResourceId('event');
+
   // @relation(GSSC-MLLR-346, scope=range_start, role=Implementation)
   readonly editorResourceId = computed(() => {
     const cuid = this.editingCuid();
-    return this.mode() === 'edit' && cuid ? `event:${cuid}` : CREATE_RESOURCE;
+    return this.mode() === 'edit' && cuid ? `event:${cuid}` : this.createSessionId;
   });
   // @relation(GSSC-MLLR-346, scope=range_end, role=Implementation)
 

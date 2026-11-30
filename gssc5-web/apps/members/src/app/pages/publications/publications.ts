@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Editor } from '../../modules/editor/editor';
 import { FormTextField } from '../../modules/form-text-field/form-text-field';
+import { createSessionResourceId } from '../../services/create-session';
 import { MemberSession } from '../../services/member-session';
 import {
   PublicationEntry,
@@ -51,9 +52,11 @@ export class PublicationsPage implements OnInit {
     () => this.isCreating() || this.selectedCuid() !== null,
   );
 
+  private readonly createSessionId = createSessionResourceId('publication');
+
   readonly resourceId = computed(() =>
     this.isCreating()
-      ? 'publication:new'
+      ? this.createSessionId
       : `publication:${this.selectedCuid() ?? 'none'}`,
   );
 

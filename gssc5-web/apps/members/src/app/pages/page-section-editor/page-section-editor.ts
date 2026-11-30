@@ -19,8 +19,8 @@ import {
   type SectionListEntry,
   type SectionTemplateListEntry,
 } from '../../services/sections-api';
+import { createSessionResourceId } from '../../services/create-session';
 
-const CREATE_RESOURCE_ID = 'section:new';
 
 type EditorBaseline = {
   header: string;
@@ -102,9 +102,11 @@ export class PageSectionEditorPage implements OnInit {
     ...this.templates().map((row) => ({ value: row.cuid, label: row.name })),
   ]);
 
-  /** Resource id for exclusive edit — section:new while creating. */
+  private readonly createSessionId = createSessionResourceId('section');
+
+  /** Resource id for exclusive edit — this instance's create session while creating. */
   readonly editorResourceId = computed(() => {
-    if (this.mode() === 'create') return CREATE_RESOURCE_ID;
+    if (this.mode() === 'create') return this.createSessionId;
     const cuid = this.selectedCuid();
     return cuid != null && cuid.length > 0 ? `section:${cuid}` : 'section:none';
   });

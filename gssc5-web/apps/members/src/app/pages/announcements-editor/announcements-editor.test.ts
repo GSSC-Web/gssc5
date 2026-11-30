@@ -488,8 +488,8 @@ test('GSSC-MLLR-306 Editor Mode Selection', async () => {
   root.querySelector<HTMLButtonElement>('.gssc-announcement-catalog__create')!.click();
   fixture.detectChanges();
   await fixture.whenStable();
-  expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toBe(
-    'announcement:new',
+  expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toMatch(
+    /^announcement:new:[0-9a-f-]{36}$/,
   );
   expect(textContent(root, '.gssc-editor__title')).toBe('New announcement');
 });
@@ -605,8 +605,8 @@ test('GSSC-MLLR-757 Semantic announcement copy opens unsaved prefilled draft', a
   expect(api.createCalls).toEqual([]);
   expect(api.updateCalls).toEqual([]);
   expect(root.querySelectorAll('.gssc-announcement-catalog__item').length).toBe(1);
-  expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toBe(
-    'announcement:new',
+  expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toMatch(
+    /^announcement:new:[0-9a-f-]{36}$/,
   );
   expect(textContent(root, '.gssc-editor__title')).toBe('New announcement');
   expect(controlValue(root, 'Header')).toBe('Source');
@@ -684,8 +684,8 @@ test('GSSC-MLLR-760 Announcement Copy Prefills Create Draft', async () => {
   fixture.detectChanges();
   await fixture.whenStable();
   fixture.detectChanges();
-  expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toBe(
-    'announcement:new',
+  expect(root.querySelector('.gssc-editor')!.getAttribute('data-resource-id')).toMatch(
+    /^announcement:new:[0-9a-f-]{36}$/,
   );
   expect(textContent(root, '.gssc-editor__title')).toBe('New announcement');
   const headerInput = Array.from(root.querySelectorAll('gssc-form-text-field'))
