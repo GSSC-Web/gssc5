@@ -1,6 +1,11 @@
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { nativeElement, textContent } from '../../../test-harness';
+import {
+  EDITOR_MUTEX_CLIENT,
+  type EditorMutexClient,
+  type EditorMutexGrant,
+} from '../../services/editor-mutex-client';
 import { EditorSession } from '../../services/editor-session/editor-session';
 import { FormSelectField } from '../form-select-field/form-select-field';
 import { FormTextField } from '../form-text-field/form-text-field';
@@ -62,6 +67,58 @@ class ConcurrentEditorsFixture {
 })
 class ContentionEditorsFixture {
   sharedId = 'resource-locked';
+}
+
+/** Mutex client whose grant can stay pending, succeed, or come back null. */
+class GateMutex implements EditorMutexClient {
+  immediate = false;
+  denyAll = false;
+  private readonly held = new Set<string>();
+  private readonly waiters = new Map<string, (grant: EditorMutexGrant | null) => void>();
+
+  acquire(resourceId: string): Promise<EditorMutexGrant | null> {
+    if (this.denyAll || this.held.has(resourceId)) return Promise.resolve(null);
+    if (this.immediate) {
+      this.held.add(resourceId);
+      return Promise.resolve({ secret: `secret-${resourceId}`, intervalMs: 60_000 });
+    }
+    return new Promise((resolve) => {
+      this.waiters.set(resourceId, (grant) => {
+        if (grant != null) this.held.add(resourceId);
+        resolve(grant);
+      });
+    });
+  }
+
+  grant(resourceId: string): void {
+    const wait = this.waiters.get(resourceId);
+    if (wait == null) throw new Error(`no pending acquire for ${resourceId}`);
+    this.waiters.delete(resourceId);
+    wait({ secret: `secret-${resourceId}`, intervalMs: 60_000 });
+  }
+
+  keepalive(): Promise<boolean> {
+    return Promise.resolve(true);
+  }
+
+  release(resourceId: string): Promise<void> {
+    this.held.delete(resourceId);
+    return Promise.resolve();
+  }
+}
+
+function mutexProviders(client: EditorMutexClient) {
+  return [{ provide: EDITOR_MUTEX_CLIENT, useValue: client }, EditorSession];
+}
+
+async function settle(
+  fixture: { detectChanges: () => void; whenStable: () => Promise<unknown> },
+): Promise<void> {
+  await Promise.resolve();
+  await Promise.resolve();
+  fixture.detectChanges();
+  await fixture.whenStable();
+  fixture.detectChanges();
 }
 
 async function setupHost(options?: { resourceId?: string; permitted?: boolean }) {
@@ -312,61 +369,71 @@ test('GSSC-MLLR-195 Permission Gate', async () => {
 
 // @relation(GSSC-MLLR-196, scope=range_start, role=Test)
 test('GSSC-MLLR-196 Exclusive Resource Edit', async () => {
-  // After exclusive modification is acquired, Save and Cancel are offered.
-  const acquired = await setupHost({ resourceId: 'resource-owned' });
-  expect(acquired.root.querySelector('.gssc-editor__save')).not.toBeNull();
-  expect(acquired.root.querySelector('.gssc-editor__cancel')).not.toBeNull();
-  expect(editorEl(acquired.root).getAttribute('data-unavailable')).toBe('false');
-
-  // When exclusive modification is not acquired, Save and Cancel are withheld.
+  const client = new GateMutex();
   TestBed.resetTestingModule();
   await TestBed.configureTestingModule({
-    imports: [ContentionEditorsFixture],
-    providers: [EditorSession],
+    imports: [EditorHostFixture],
+    providers: mutexProviders(client),
   }).compileComponents();
-  const fixture = TestBed.createComponent(ContentionEditorsFixture);
+  const fixture = TestBed.createComponent(EditorHostFixture);
+  fixture.componentInstance.resourceId.set('resource-owned');
   fixture.detectChanges();
   await fixture.whenStable();
-  const blocked = nativeElement(fixture).querySelector(
-    '.gssc-editor[data-unavailable="true"]',
-  )!;
-  expect(blocked.querySelector('.gssc-editor__save')).toBeNull();
-  expect(blocked.querySelector('.gssc-editor__cancel')).toBeNull();
-  expect(blocked.querySelector('.gssc-editor__actions')).toBeNull();
+  const root = nativeElement(fixture);
+  expect(root.querySelector('.gssc-editor__save')).toBeNull();
+  expect(root.querySelector('.gssc-editor__cancel')).toBeNull();
+  expect(editorEl(root).getAttribute('data-unavailable')).toBe('true');
+
+  client.grant('resource-owned');
+  await settle(fixture);
+  expect(root.querySelector('.gssc-editor__save')).not.toBeNull();
+  expect(root.querySelector('.gssc-editor__cancel')).not.toBeNull();
+  expect(editorEl(root).getAttribute('data-unavailable')).toBe('false');
 });
 // @relation(GSSC-MLLR-196, scope=range_end, role=Test)
 
 // @relation(GSSC-MLLR-197, scope=range_start, role=Test)
 test('GSSC-MLLR-197 Concurrent Different Resource Edits', async () => {
+  const client = new GateMutex();
+  client.immediate = true;
   TestBed.resetTestingModule();
   await TestBed.configureTestingModule({
     imports: [ConcurrentEditorsFixture],
-    providers: [EditorSession],
+    providers: mutexProviders(client),
   }).compileComponents();
   const fixture = TestBed.createComponent(ConcurrentEditorsFixture);
   fixture.detectChanges();
-  await fixture.whenStable();
+  await settle(fixture);
   const editors = [...nativeElement(fixture).querySelectorAll('.gssc-editor')];
   expect(editors).toHaveLength(2);
   expect(editors.every((el) => el.getAttribute('data-unavailable') === 'false')).toBe(true);
   expect(editors.every((el) => el.getAttribute('data-editing') === 'true')).toBe(true);
+  expect(editors.every((el) => el.querySelector('.gssc-editor__save') != null)).toBe(true);
+  expect(editors.every((el) => el.querySelector('.gssc-editor__cancel') != null)).toBe(true);
 });
 // @relation(GSSC-MLLR-197, scope=range_end, role=Test)
 
 // @relation(GSSC-MLLR-198, scope=range_start, role=Test)
 test('GSSC-MLLR-198 Contention Block', async () => {
+  const client = new GateMutex();
+  client.immediate = true;
   TestBed.resetTestingModule();
   await TestBed.configureTestingModule({
     imports: [ContentionEditorsFixture],
-    providers: [EditorSession],
+    providers: mutexProviders(client),
   }).compileComponents();
   const fixture = TestBed.createComponent(ContentionEditorsFixture);
   fixture.detectChanges();
-  await fixture.whenStable();
+  await settle(fixture);
+  const editors = [...nativeElement(fixture).querySelectorAll('.gssc-editor')];
+  expect(editors.filter((el) => el.getAttribute('data-unavailable') === 'true')).toHaveLength(1);
+  expect(editors.filter((el) => el.querySelector('.gssc-editor__save') != null)).toHaveLength(1);
   const blocked = nativeElement(fixture).querySelector(
     '.gssc-editor[data-unavailable="true"]',
   )!;
   expect(blocked.querySelector('.gssc-editor__unavailable')).not.toBeNull();
+  expect(blocked.querySelector('.gssc-editor__save')).toBeNull();
+  expect(blocked.querySelector('.gssc-editor__cancel')).toBeNull();
   expect(blocked.querySelector('.gssc-editor__actions')).toBeNull();
 });
 // @relation(GSSC-MLLR-198, scope=range_end, role=Test)
