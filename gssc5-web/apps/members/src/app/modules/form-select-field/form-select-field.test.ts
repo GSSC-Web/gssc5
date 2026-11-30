@@ -68,6 +68,7 @@ test('GSSC-MLLR-173 Lexical', async () => {
   const field = root.querySelector('.gssc-form-select-field')!;
   const label = root.querySelector('.gssc-form-select-field__label')!;
   const control = root.querySelector('.gssc-form-select-field__control')!;
+  expect(field.className).toContain('font-sans');
   expect(field.className).toContain('rounded-md');
   expect(field.className).toContain('border-gssc-dark-green');
   expect(field.className).toContain('bg-gssc-white');

@@ -318,6 +318,7 @@ test('GSSC-PLLR-53 Syntactic', async () => {
 test('GSSC-PLLR-54 Lexical', async () => {
   const { root } = await setupHeader({ chromeTier: 'wide' });
   const name = root.querySelector<HTMLElement>('.gssc-header__org-name')!;
+  expect(name.classList.contains('font-sans')).toBe(true);
   expect(name.classList.contains('font-medium')).toBe(true);
   expect(name.classList.contains('text-gssc-dark-green')).toBe(true);
 });

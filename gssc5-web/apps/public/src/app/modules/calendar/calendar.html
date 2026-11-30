@@ -144,7 +144,7 @@
           <div class="gssc-calendar-overlay__resources flex w-full flex-wrap items-center justify-start gap-2">
             @for (resource of selectedResources(); track resource.href + ':' + resource.name) {
               <a
-                class="gssc-calendar-overlay__resource inline-flex h-11 items-center justify-center border border-gssc-dark-green bg-gssc-white px-3 text-center font-normal text-gssc-dark-green no-underline hover:bg-gssc-gray"
+                class="gssc-calendar-overlay__resource inline-flex h-11 items-center justify-center border border-gssc-dark-green bg-gssc-white px-3 text-center font-sans font-normal text-gssc-dark-green no-underline hover:bg-gssc-gray"
                 [href]="resource.href"
                 >{{ resource.name }}</a
               >

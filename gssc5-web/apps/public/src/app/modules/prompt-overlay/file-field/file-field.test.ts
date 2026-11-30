@@ -55,6 +55,7 @@ test('GSSC-PLLR-129 Syntactic', async () => {
 test('GSSC-PLLR-130 Lexical', async () => {
   const { fixture, host, root } = await setup();
   const field = root.querySelector<HTMLElement>('.gssc-prompt-file-field')!;
+  expect(field.classList.contains('font-sans')).toBe(true);
   expect(field.classList.contains('border-gssc-dark-green')).toBe(true);
   expect(field.classList.contains('bg-gssc-white')).toBe(true);
   expect(root.querySelector('.gssc-prompt-file-field__label')!.classList.contains('italic')).toBe(
