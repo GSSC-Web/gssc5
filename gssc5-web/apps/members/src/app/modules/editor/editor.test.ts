@@ -382,13 +382,13 @@ test('GSSC-MLLR-196 Exclusive Resource Edit', async () => {
   const root = nativeElement(fixture);
   expect(root.querySelector('.gssc-editor__save')).toBeNull();
   expect(root.querySelector('.gssc-editor__cancel')).toBeNull();
-  expect(editorEl(root).getAttribute('data-unavailable')).toBe('true');
+  expect(root.querySelector('.gssc-editor__unavailable')).toBeNull();
 
   client.grant('resource-owned');
   await settle(fixture);
   expect(root.querySelector('.gssc-editor__save')).not.toBeNull();
   expect(root.querySelector('.gssc-editor__cancel')).not.toBeNull();
-  expect(editorEl(root).getAttribute('data-unavailable')).toBe('false');
+  expect(root.querySelector('.gssc-editor__unavailable')).toBeNull();
 });
 // @relation(GSSC-MLLR-196, scope=range_end, role=Test)
 

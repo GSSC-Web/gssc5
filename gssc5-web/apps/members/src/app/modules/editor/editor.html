@@ -28,7 +28,7 @@
   </div>
   <!-- @relation(GSSC-MLLR-183, GSSC-MLLR-184, GSSC-MLLR-185, scope=range_end, role=Implementation) -->
 
-  @if (editing()) {
+  @if (editing() && !awaitingGrant()) {
     <div class="gssc-editor__actions flex flex-wrap items-center gap-3">
       <!-- @relation(GSSC-MLLR-189, GSSC-MLLR-190, GSSC-MLLR-191, scope=range_start, role=Implementation) -->
       <button
