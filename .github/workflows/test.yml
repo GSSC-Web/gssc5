@@ -235,8 +235,8 @@ jobs:
       - name: Build and start the Compose stack
         working-directory: gssc5-web
         # Origins stay unset so Compose keeps localhost:4200, localhost:4201, and localhost:3000.
-        # Host network is set in the Compose file. This step does not enable privileged mode
-        # and does not write a host sysctl.
+        # The build uses BuildKit's default network. It does not pass --allow=network.host
+        # and does not write net.ipv4.ip_unprivileged_port_start.
         run: |
           set -euo pipefail
           unset PUBLIC_ORIGIN MEMBERS_ORIGIN BACKEND_ORIGIN
