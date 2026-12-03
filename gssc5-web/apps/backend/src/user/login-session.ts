@@ -1,6 +1,8 @@
 import { Cookie, t } from "elysia";
 
+import { loadConfig } from "../config";
 import type { Prisma, PrismaClient, User } from "../generated/prisma/client";
+import { loginCookieDomain } from "../site-origins";
 
 /** HTTP cookie that carries the Login Token for the client. */
 export const LOGIN_TOKEN_COOKIE = "gssc_login_token" as const;
@@ -49,10 +51,12 @@ export function setLoginTokenCookie(
   maxAgeSeconds: number,
   expiresAt: Date,
 ): void {
+  const domain = loginCookieDomain(loadConfig());
   cookie[LOGIN_TOKEN_COOKIE].set({
     value: token,
     maxAge: maxAgeSeconds,
     expires: expiresAt,
+    ...(domain === undefined ? {} : { domain }),
   });
 }
 // @relation(GSSC-BLLR-309, GSSC-BLLR-313, scope=range_end, role=Implementation)

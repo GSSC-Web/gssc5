@@ -15,6 +15,18 @@ describe('BACKEND_ORIGIN', () => {
     ).toBe('http://localhost:3000');
   });
 
+  // @relation(GSSC-MLLR-784, scope=range_start, role=Test)
+  test('uses a named deployment origin, otherwise loopback or localhost:3000', () => {
+    expect(resolveBackendOrigin(undefined, '')).toBe('http://localhost:3000');
+    expect(
+      resolveBackendOrigin({ protocol: 'http:', hostname: '127.0.0.1' }, ''),
+    ).toBe('http://127.0.0.1:3000');
+    expect(
+      resolveBackendOrigin({ protocol: 'http:', hostname: 'localhost' }, 'http://backend.internal:3000/'),
+    ).toBe('http://backend.internal:3000');
+  });
+  // @relation(GSSC-MLLR-784, scope=range_end, role=Test)
+
   test('keeps the module export aligned with the harness location', () => {
     expect(BACKEND_ORIGIN).toMatch(/^https?:\/\/(localhost|127\.0\.0\.1):3000$/);
   });

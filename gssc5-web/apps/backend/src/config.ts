@@ -23,6 +23,9 @@ const CONFIG_KEYS = [
   "SMTP_FROM",
   "FILE_STORAGE_ROOT",
   // @relation(GSSC-BLLR-39, scope=range_end, role=Implementation)
+  "PUBLIC_ORIGIN",
+  "MEMBERS_ORIGIN",
+  "BACKEND_ORIGIN",
   // @relation(GSSC-BLLR-519, scope=range_start, role=Implementation)
   "EDITOR_MUTEX_KEEPALIVE_MS",
   // @relation(GSSC-BLLR-519, scope=range_end, role=Implementation)
@@ -69,6 +72,9 @@ export const ConfigSchema = Type.Object({
   // @relation(GSSC-BLLR-365, scope=range_start, role=Implementation)
   FILE_STORAGE_ROOT: Type.String({ minLength: 1, default: "./data/files" }),
   // @relation(GSSC-BLLR-365, scope=range_end, role=Implementation)
+  PUBLIC_ORIGIN: Type.String({ minLength: 1, default: "http://localhost:4200" }),
+  MEMBERS_ORIGIN: Type.String({ minLength: 1, default: "http://localhost:4201" }),
+  BACKEND_ORIGIN: Type.String({ minLength: 1, default: "http://localhost:3000" }),
   // @relation(GSSC-BLLR-519, scope=range_start, role=Implementation)
   EDITOR_MUTEX_KEEPALIVE_MS: Type.Integer({ minimum: 1, default: 30_000 }),
   // @relation(GSSC-BLLR-519, scope=range_end, role=Implementation)
@@ -101,12 +107,12 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
       ? processEnv[key]
       : undefined;
     if (fromShell !== undefined) {
-      input[key] = normalizeConfigValue(key, fromShell);
+      assignConfigValue(input, key, fromShell);
       continue;
     }
     const fromFile = fileEnv[key];
     if (fromFile !== undefined && fromFile !== "") {
-      input[key] = normalizeConfigValue(key, fromFile);
+      assignConfigValue(input, key, fromFile);
     }
   }
 
@@ -122,8 +128,17 @@ export function loadConfig(options: LoadConfigOptions = {}): Config {
   return config;
 }
 
+const ORIGIN_KEYS = new Set(["PUBLIC_ORIGIN", "MEMBERS_ORIGIN", "BACKEND_ORIGIN"]);
+
+function assignConfigValue(input: Record<string, string>, key: string, value: string): void {
+  const normalized = normalizeConfigValue(key, value);
+  if (ORIGIN_KEYS.has(key) && normalized === "") return;
+  input[key] = normalized;
+}
+
 function normalizeConfigValue(key: string, value: string): string {
   if (key === "ADMIN_ENABLED") return value.trim().toLowerCase();
+  if (ORIGIN_KEYS.has(key)) return value.trim().replace(/\/+$/, "");
   if (
     key === "ADMIN_USERNAME" ||
     key === "ADMIN_EMAIL" ||

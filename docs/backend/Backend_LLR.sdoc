@@ -10429,4 +10429,42 @@ RELATIONS:
 
 [[/SECTION]]
 
+[[SECTION]]
+UID: GSSC-BLLR-SITE-ORIGINS
+TITLE: Site Origins
+
+[REQUIREMENT]
+UID: GSSC-BLLR-524
+TITLE: Credentialed Browser Origins
+STATEMENT: >>>
+The GSSC Website Unified Backend SHALL allow credentialed browser requests from the Public Frontend origin and the Member Frontend origin named for this deployment, and from http://localhost:4200, http://localhost:4201, http://127.0.0.1:4200, and http://127.0.0.1:4201.
+<<<
+RATIONALE: >>>
+No high-level requirement lists the browser origins that may call the Unified Backend with credentials. The deployment names the Public Frontend and Member Frontend origins. Local loopback origins stay allowed so a deployment that does not name origins, and a loopback page, can still send the Login Token cookie.
+<<<
+DERIVED: True
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: Site env and Docker Compose
+REVIEW_STATUS: Changed
+
+[REQUIREMENT]
+UID: GSSC-BLLR-525
+TITLE: Login Token Cookie Host
+STATEMENT: >>>
+The GSSC Website Unified Backend SHALL keep the Login Token HTTP cookie on the host that set it unless the configured public, members, and backend origins cannot share that host-only cookie.
+<<<
+RATIONALE: >>>
+The cookie is set by the backend host and sent back to that host. Public and members pages on other hosts still send that cookie with credentialed requests to the backend host, so the cookie stays host-only. A shared parent domain is named only when those origins cannot use that host-only cookie.
+<<<
+DERIVED: False
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: Site env and Docker Compose
+REVIEW_STATUS: Changed
+RELATIONS:
+- TYPE: Parent
+  VALUE: GSSC-BHLR-179
+  ROLE: Refines
+
+[[/SECTION]]
+
 [[/SECTION]]

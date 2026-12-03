@@ -50,6 +50,9 @@ DATABASE_URL=''
     SMTP_PASSWORD: "",
     SMTP_FROM: "",
     FILE_STORAGE_ROOT: "./data/files",
+    PUBLIC_ORIGIN: "http://localhost:4200",
+    MEMBERS_ORIGIN: "http://localhost:4201",
+    BACKEND_ORIGIN: "http://localhost:3000",
     EDITOR_MUTEX_KEEPALIVE_MS: 30_000,
   });
   expect(loadConfig({ envFile: missingEnvFile, processEnv: {} })).toEqual({
@@ -70,8 +73,30 @@ DATABASE_URL=''
     SMTP_PASSWORD: "",
     SMTP_FROM: "",
     FILE_STORAGE_ROOT: "./data/files",
+    PUBLIC_ORIGIN: "http://localhost:4200",
+    MEMBERS_ORIGIN: "http://localhost:4201",
+    BACKEND_ORIGIN: "http://localhost:3000",
     EDITOR_MUTEX_KEEPALIVE_MS: 30_000,
   });
+});
+
+test("site origins default when blank and keep a named origin without a trailing slash", () => {
+  const envFile = writeEnv(`
+PUBLIC_ORIGIN=http://public.internal:8080/
+MEMBERS_ORIGIN=
+BACKEND_ORIGIN=
+`);
+  expect(loadConfig({ envFile, processEnv: { BACKEND_ORIGIN: "  " } })).toMatchObject({
+    PUBLIC_ORIGIN: "http://public.internal:8080",
+    MEMBERS_ORIGIN: "http://localhost:4201",
+    BACKEND_ORIGIN: "http://localhost:3000",
+  });
+  expect(
+    loadConfig({
+      envFile: missingEnvFile,
+      processEnv: { MEMBERS_ORIGIN: "http://members.internal:4201/" },
+    }).MEMBERS_ORIGIN,
+  ).toBe("http://members.internal:4201");
 });
 
 test("a shell value overrides the env file", () => {

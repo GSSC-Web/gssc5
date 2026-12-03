@@ -2,6 +2,9 @@ import { openapi } from "@elysia/openapi";
 import { cors } from "@elysiajs/cors";
 import { Elysia } from "elysia";
 
+import { loadConfig } from "./config";
+import { browserOrigins } from "./site-origins";
+
 import { announcement } from "./content/announcement";
 import { branding } from "./content/branding";
 import { editorMutex } from "./content/editor-mutex";
@@ -28,12 +31,7 @@ import { users } from "./user/users";
 export const app = new Elysia({ normalize: false })
   .use(
     cors({
-      origin: [
-        "http://localhost:4200",
-        "http://localhost:4201",
-        "http://127.0.0.1:4200",
-        "http://127.0.0.1:4201",
-      ],
+      origin: browserOrigins(loadConfig()),
       // Browser frontends send the Login Token cookie with credentialed requests.
       credentials: true,
     }),
