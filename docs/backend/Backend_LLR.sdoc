@@ -10437,15 +10437,18 @@ TITLE: Site Origins
 UID: GSSC-BLLR-524
 TITLE: Credentialed Browser Origins
 STATEMENT: >>>
-The GSSC Website Unified Backend SHALL allow credentialed browser requests from the Public Frontend origin and the Member Frontend origin named for this deployment, and from http://localhost:4200, http://localhost:4201, http://127.0.0.1:4200, and http://127.0.0.1:4201.
+The GSSC Website Unified Backend SHALL allow credentialed browser requests from the Public Frontend origin and the Member Frontend origin named for this deployment. When a named origin uses HTTP for a host other than localhost or 127.0.0.1, requests from the HTTPS origin of that host are allowed as well. Requests from http://localhost:4200, http://localhost:4201, http://127.0.0.1:4200, and http://127.0.0.1:4201 stay allowed.
 <<<
 RATIONALE: >>>
-No high-level requirement lists the browser origins that may call the Unified Backend with credentials. The deployment names the Public Frontend and Member Frontend origins. Local loopback origins stay allowed so a deployment that does not name origins, and a loopback page, can still send the Login Token cookie.
+No high-level requirement lists the browser origins that may call the Unified Backend with credentials. The deployment names the Public Frontend and Member Frontend origins. An HTTPS page sends an HTTPS Origin header, so a non-loopback origin named with HTTP still allows that HTTPS host. Local loopback origins stay HTTP so a deployment that does not name origins, and a loopback page, can still send the Login Token cookie.
 <<<
 DERIVED: True
 VERIFICATION_METHOD: Test
-CHANGE_DRIVER: Site env and Docker Compose
-REVIEW_STATUS: Approved
+CHANGE_DRIVER: >>>
+Site env and Docker Compose
+Frontend backend origin
+<<<
+REVIEW_STATUS: Changed
 
 [REQUIREMENT]
 UID: GSSC-BLLR-525
