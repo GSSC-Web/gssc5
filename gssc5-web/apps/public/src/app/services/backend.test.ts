@@ -24,6 +24,50 @@ describe('BACKEND_ORIGIN', () => {
     expect(
       resolveBackendOrigin({ protocol: 'http:', hostname: 'localhost' }, 'http://backend.internal:3000/'),
     ).toBe('http://backend.internal:3000');
+    expect(
+      resolveBackendOrigin(
+        { protocol: 'https:', hostname: 'public.dev.stanislausgenealogy.org' },
+        'http://backend.dev.stanislausgenealogy.org',
+      ),
+    ).toBe('https://backend.dev.stanislausgenealogy.org');
+    expect(
+      resolveBackendOrigin(
+        { protocol: 'https:', hostname: 'public.dev.stanislausgenealogy.org' },
+        'http://backend.dev.stanislausgenealogy.org:80/',
+      ),
+    ).toBe('https://backend.dev.stanislausgenealogy.org');
+    expect(
+      resolveBackendOrigin(
+        { protocol: 'https:', hostname: 'public.dev.stanislausgenealogy.org' },
+        'https://backend.dev.stanislausgenealogy.org',
+      ),
+    ).toBe('https://backend.dev.stanislausgenealogy.org');
+    expect(
+      resolveBackendOrigin(
+        { protocol: 'https:', hostname: 'public.dev.stanislausgenealogy.org' },
+        'http://localhost:3000',
+      ),
+    ).toBe('http://localhost:3000');
+    expect(
+      resolveBackendOrigin(
+        { protocol: 'https:', hostname: 'public.dev.stanislausgenealogy.org' },
+        'http://127.0.0.1:3000',
+      ),
+    ).toBe('http://127.0.0.1:3000');
+    const previous = globalThis.__GSSC_SITE_ORIGINS__;
+    globalThis.__GSSC_SITE_ORIGINS__ = {
+      backend: 'http://backend.dev.stanislausgenealogy.org/',
+    };
+    try {
+      expect(
+        resolveBackendOrigin({
+          protocol: 'https:',
+          hostname: 'public.dev.stanislausgenealogy.org',
+        }),
+      ).toBe('https://backend.dev.stanislausgenealogy.org');
+    } finally {
+      globalThis.__GSSC_SITE_ORIGINS__ = previous;
+    }
   });
   // @relation(GSSC-PLLR-404, scope=range_end, role=Test)
 

@@ -13716,15 +13716,18 @@ RELATIONS:
 UID: GSSC-MLLR-784
 TITLE: Unified Backend Origin
 STATEMENT: >>>
-The Member Frontend SHALL send Unified Backend requests to the origin named for this deployment; when that origin is not named, requests use the page hostname on port 3000 for a localhost or 127.0.0.1 page, and http://localhost:3000 when no page hostname is available.
+The Member Frontend SHALL send Unified Backend requests to the origin named for this deployment. When the page is served over HTTPS and that origin names a host other than localhost or 127.0.0.1, those requests use HTTPS. A localhost or 127.0.0.1 origin stays HTTP. When that origin is not named, requests use the page hostname on port 3000 for a localhost or 127.0.0.1 page, and http://localhost:3000 when no page hostname is available.
 <<<
 RATIONALE: >>>
-No members high-level requirement names the Unified Backend address. A named deployment origin is that address. When none is named, a loopback page keeps requests on the same hostname so the Login Token cookie stays on one host, and a missing page hostname uses http://localhost:3000.
+No members high-level requirement names the Unified Backend address. A named deployment origin is that address. An HTTPS page cannot call an HTTP backend, so a non-loopback origin is requested with HTTPS. Local development keeps HTTP for localhost and 127.0.0.1. When none is named, a loopback page keeps requests on the same hostname so the Login Token cookie stays on one host, and a missing page hostname uses http://localhost:3000.
 <<<
 DERIVED: True
 VERIFICATION_METHOD: Test
-CHANGE_DRIVER: Site env and Docker Compose
-REVIEW_STATUS: Approved
+CHANGE_DRIVER: >>>
+Site env and Docker Compose
+Frontend backend origin
+<<<
+REVIEW_STATUS: Changed
 
 [[/SECTION]]
 
