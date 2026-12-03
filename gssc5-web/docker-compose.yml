@@ -6,14 +6,20 @@
 # PUBLIC_ORIGIN=http://localhost:4200
 # MEMBERS_ORIGIN=http://localhost:4201
 # BACKEND_ORIGIN=http://localhost:3000
+#
+# Host network keeps build steps and the running services out of a private network
+# namespace. Docker would otherwise set net.ipv4.ip_unprivileged_port_start, and that
+# write is denied in this environment. Host network does not set it and does not need
+# a privileged daemon. The processes bind the host ports themselves: backend 3000,
+# public 4200, members 4201.
 
 services:
   backend:
     build:
       context: .
       dockerfile: docker/backend.Dockerfile
-    ports:
-      - "3000:3000"
+      network: host
+    network_mode: host
     environment:
       PORT: "3000"
       DATABASE_URL: file:./data/dev.db
@@ -27,27 +33,27 @@ services:
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
+      network: host
       args:
         APP: public
         PORT: "4200"
         PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4200}
         MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-http://localhost:4201}
         BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://localhost:3000}
-    ports:
-      - "4200:4200"
+    network_mode: host
 
   members:
     build:
       context: .
       dockerfile: docker/frontend.Dockerfile
+      network: host
       args:
         APP: members
         PORT: "4201"
         PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4200}
         MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-http://localhost:4201}
         BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://localhost:3000}
-    ports:
-      - "4201:4201"
+    network_mode: host
 
 volumes:
   backend-data:
