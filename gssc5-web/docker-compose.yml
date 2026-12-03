@@ -6,14 +6,19 @@
 # PUBLIC_ORIGIN=http://localhost:4200
 # MEMBERS_ORIGIN=http://localhost:4201
 # BACKEND_ORIGIN=http://localhost:3000
+#
+# Builds use BuildKit's default network, which does not set
+# net.ipv4.ip_unprivileged_port_start and does not request network.host.
+# The running services use the host network namespace. A private namespace would make
+# the engine write that sysctl; host network does not, and it is not a privileged daemon.
+# The processes bind the host ports themselves: backend 3000, public 4200, members 4201.
 
 services:
   backend:
     build:
       context: .
       dockerfile: docker/backend.Dockerfile
-    ports:
-      - "3000:3000"
+    network_mode: host
     environment:
       PORT: "3000"
       DATABASE_URL: file:./data/dev.db
@@ -33,8 +38,7 @@ services:
         PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4200}
         MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-http://localhost:4201}
         BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://localhost:3000}
-    ports:
-      - "4200:4200"
+    network_mode: host
 
   members:
     build:
@@ -46,8 +50,7 @@ services:
         PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4200}
         MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-http://localhost:4201}
         BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://localhost:3000}
-    ports:
-      - "4201:4201"
+    network_mode: host
 
 volumes:
   backend-data:

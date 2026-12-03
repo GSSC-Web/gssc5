@@ -17,6 +17,7 @@ concurrency:
 # - public     ← gssc5-web/apps/public/** + backend (types/API dep) + shared lock/mise/workflow
 # - members    ← gssc5-web/apps/members/** + backend (types/API dep) + shared lock/mise/workflow
 # - e2e        ← gssc5-web/test/** + public/members/backend + shared lock/mise/workflow
+# - compose    ← Compose file, Dockerfiles, and the web sources those images copy
 # Shared lockfiles / mise / CI YAML force the broader web (or docs) runs; .agents-only PRs skip all test jobs.
 
 jobs:
@@ -30,6 +31,7 @@ jobs:
       public: ${{ steps.filter.outputs.public }}
       members: ${{ steps.filter.outputs.members }}
       e2e: ${{ steps.filter.outputs.e2e }}
+      compose: ${{ steps.filter.outputs.compose }}
     steps:
       - name: Check out the repository
         uses: actions/checkout@v7
@@ -73,6 +75,16 @@ jobs:
               - 'gssc5-web/package.json'
               - 'gssc5-web/bun.lock'
               - 'mise.toml'
+              - '.github/workflows/test.yml'
+            compose:
+              - 'gssc5-web/docker-compose.yml'
+              - 'gssc5-web/docker/**'
+              - 'gssc5-web/.dockerignore'
+              - 'gssc5-web/package.json'
+              - 'gssc5-web/bun.lock'
+              - 'gssc5-web/scripts/**'
+              - 'gssc5-web/apps/**'
+              - 'gssc5-web/test/**'
               - '.github/workflows/test.yml'
 
   strictdoc:
@@ -209,3 +221,84 @@ jobs:
       - name: Run Playwright integration smokes
         # Starts backend + public + members via playwright.config webServer.
         run: mise run //e2e:test
+
+  compose:
+    name: compose
+    needs: changes
+    if: needs.changes.outputs.compose == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Build and start the Compose stack
+        working-directory: gssc5-web
+        # Origins stay unset so Compose keeps localhost:4200, localhost:4201, and localhost:3000.
+        # The build uses BuildKit's default network. It does not pass --allow=network.host
+        # and does not write net.ipv4.ip_unprivileged_port_start.
+        run: |
+          set -euo pipefail
+          unset PUBLIC_ORIGIN MEMBERS_ORIGIN BACKEND_ORIGIN
+          docker compose build backend
+          docker compose build public
+          docker compose build members
+          docker compose up -d
+
+      - name: Require public, members, and backend
+        working-directory: gssc5-web
+        run: |
+          set -euo pipefail
+          python3 - << 'PY'
+          import json
+          import time
+          import urllib.error
+          import urllib.request
+
+          checks = {
+              "public": (
+                  "http://127.0.0.1:4200/",
+                  lambda body: b"<title>Public</title>" in body and b"<gssc-root>" in body,
+              ),
+              "members": (
+                  "http://127.0.0.1:4201/",
+                  lambda body: b"<title>Members</title>" in body and b"<gssc-root>" in body,
+              ),
+              "backend": (
+                  "http://127.0.0.1:3000/",
+                  lambda body: json.loads(body).get("status") == "ok",
+              ),
+          }
+          pending = dict(checks)
+          errors = {}
+          deadline = time.time() + 90
+          while pending and time.time() < deadline:
+              for name, (url, accept) in list(pending.items()):
+                  try:
+                      with urllib.request.urlopen(url, timeout=5) as response:
+                          body = response.read()
+                          if response.status == 200 and accept(body):
+                              del pending[name]
+                              continue
+                          errors[name] = f"HTTP {response.status}"
+                  except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, ValueError) as exc:
+                      errors[name] = str(exc)
+              if pending:
+                  time.sleep(2)
+          if pending:
+              detail = ", ".join(f"{name} ({errors.get(name, 'no response')})" for name in pending)
+              raise SystemExit(f"services did not come up: {detail}")
+          print("public, members, and backend are up")
+          PY
+
+      - name: Show service logs
+        if: failure()
+        working-directory: gssc5-web
+        run: |
+          docker compose ps
+          docker compose logs
+
+      - name: Stop the stack
+        if: always()
+        working-directory: gssc5-web
+        run: docker compose down --volumes
