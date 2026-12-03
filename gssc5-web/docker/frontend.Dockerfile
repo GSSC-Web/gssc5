@@ -28,7 +28,7 @@ FROM oven/bun:1.3.14
 ARG APP=public
 ARG PORT=4200
 WORKDIR /srv
-COPY docker/serve-static.ts /srv/serve-static.ts
+COPY docker/serve-static.ts docker/site-origin-page.ts /srv/
 COPY --from=build /app/dist/${APP} /srv/site
 ENV STATIC_ROOT=/srv/site
 ENV PORT=${PORT}

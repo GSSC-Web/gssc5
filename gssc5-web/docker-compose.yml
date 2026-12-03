@@ -3,6 +3,10 @@
 # Set all three when browsers should use other origins. Use origins the browser can reach,
 # not a Compose service name.
 #
+# The public and members containers read these at run time and publish them on the page.
+# A change does not require a new image. An HTTPS page requests a non-loopback backend
+# host with HTTPS. localhost and 127.0.0.1 stay HTTP.
+#
 # PUBLIC_ORIGIN=http://localhost:4200
 # MEMBERS_ORIGIN=http://localhost:4201
 # BACKEND_ORIGIN=http://localhost:3000
@@ -39,6 +43,10 @@ services:
         MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-http://localhost:4201}
         BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://localhost:3000}
     network_mode: host
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-}
+      BACKEND_ORIGIN: ${BACKEND_ORIGIN:-}
 
   members:
     build:
@@ -51,6 +59,10 @@ services:
         MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-http://localhost:4201}
         BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://localhost:3000}
     network_mode: host
+    environment:
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-}
+      MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-}
+      BACKEND_ORIGIN: ${BACKEND_ORIGIN:-}
 
 volumes:
   backend-data:

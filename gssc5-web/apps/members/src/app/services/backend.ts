@@ -1,14 +1,15 @@
 import { treaty } from "@elysiajs/eden";
 import type { App } from "@gssc/backend";
 import { EDITOR_MUTEX_HEADER, editorMutexHeader } from "./editor-mutex";
-import { buildSlot, namedOrigin } from "./site-origins";
+import { buildSlot, namedOrigin, securePageOrigin } from "./site-origins";
 
 /** Fallback when `location` is unavailable (SSR / non-browser harness). */
 const DEFAULT_BACKEND_ORIGIN = "http://localhost:3000";
 
 /**
  * Unified Backend origin for Eden Treaty and browser file hrefs.
- * A named deployment origin wins. Otherwise a loopback page uses that
+ * A named deployment origin wins. An HTTPS page uses HTTPS for that host
+ * unless it is localhost or 127.0.0.1. Otherwise a loopback page uses that
  * hostname on port 3000 so the Login Token cookie stays on one host.
  */
 // @relation(GSSC-MLLR-784, scope=range_start, role=Implementation)
@@ -17,7 +18,7 @@ export function resolveBackendOrigin(
   configured: string | undefined = buildSlot("backend"),
 ): string {
   const named = namedOrigin(configured);
-  if (named) return named;
+  if (named) return securePageOrigin(named, locationLike);
   if (!locationLike?.hostname) return DEFAULT_BACKEND_ORIGIN;
   if (locationLike.hostname === "localhost" || locationLike.hostname === "127.0.0.1") {
     return `${locationLike.protocol}//${locationLike.hostname}:3000`;
