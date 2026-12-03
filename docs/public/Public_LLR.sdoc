@@ -7699,4 +7699,48 @@ RELATIONS:
 
 [[/SECTION]]
 
+[[SECTION]]
+UID: GSSC-PLLR-SITE-ORIGINS
+TITLE: Site Origins
+
+[REQUIREMENT]
+UID: GSSC-PLLR-403
+TITLE: Member Frontend Origin
+STATEMENT: >>>
+The Public Frontend SHALL open the Member Frontend at the origin named for this deployment, using http://localhost:4201 when the deployment does not name one.
+<<<
+RATIONALE: >>>
+Header Login, Member Access, and the Footer Members Link all open the Member Frontend. A deployment names that origin. Local development keeps http://localhost:4201 when no origin is named.
+<<<
+DERIVED: False
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: Site env and Docker Compose
+REVIEW_STATUS: Changed
+RELATIONS:
+- TYPE: Parent
+  VALUE: GSSC-PHLR-2
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-PHLR-18
+  ROLE: Refines
+- TYPE: Parent
+  VALUE: GSSC-PHLR-147
+  ROLE: Refines
+
+[REQUIREMENT]
+UID: GSSC-PLLR-404
+TITLE: Unified Backend Origin
+STATEMENT: >>>
+The Public Frontend SHALL send Unified Backend requests to the origin named for this deployment; when that origin is not named, requests use the page hostname on port 3000 for a localhost or 127.0.0.1 page, and http://localhost:3000 when no page hostname is available.
+<<<
+RATIONALE: >>>
+No public high-level requirement names the Unified Backend address. A named deployment origin is that address. When none is named, a loopback page keeps requests on the same hostname so the Login Token cookie stays on one host, and a missing page hostname uses http://localhost:3000.
+<<<
+DERIVED: True
+VERIFICATION_METHOD: Test
+CHANGE_DRIVER: Site env and Docker Compose
+REVIEW_STATUS: Changed
+
+[[/SECTION]]
+
 [[/SECTION]]

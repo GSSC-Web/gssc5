@@ -1,11 +1,19 @@
 import { Injectable } from '@angular/core';
 
+import { buildSlot, namedOrigin } from './site-origins';
+
 /** Default local Public Frontend origin (mirrors Public MembersApp). */
 export const DEFAULT_PUBLIC_APP_ORIGIN = 'http://localhost:4200';
 
+// @relation(GSSC-MLLR-783, scope=range_start, role=Implementation)
+export function resolvePublicAppOrigin(configured = buildSlot('public')): string {
+  return namedOrigin(configured) ?? DEFAULT_PUBLIC_APP_ORIGIN;
+}
+// @relation(GSSC-MLLR-783, scope=range_end, role=Implementation)
+
 @Injectable({ providedIn: 'root' })
 export class PublicApp {
-  readonly origin = DEFAULT_PUBLIC_APP_ORIGIN;
+  readonly origin = resolvePublicAppOrigin();
 
   /** Last navigation target; tests assert this instead of performing a real assign. */
   lastNavigation: string | null = null;

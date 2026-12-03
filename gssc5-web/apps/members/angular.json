@@ -31,7 +31,12 @@
             },
             "styles": [
               "src/styles.css"
-            ]
+            ],
+            "define": {
+              "GSSC_PUBLIC_ORIGIN": "\"\"",
+              "GSSC_MEMBERS_ORIGIN": "\"\"",
+              "GSSC_BACKEND_ORIGIN": "\"\""
+            }
           },
           "configurations": {
             "production": {

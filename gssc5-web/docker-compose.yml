@@ -1,0 +1,53 @@
+# Browser-facing site origins. Leave the variables unset to keep local development:
+# public http://localhost:4200, members http://localhost:4201, backend http://localhost:3000.
+# Set all three when browsers should use other origins. Use origins the browser can reach,
+# not a Compose service name.
+#
+# PUBLIC_ORIGIN=http://localhost:4200
+# MEMBERS_ORIGIN=http://localhost:4201
+# BACKEND_ORIGIN=http://localhost:3000
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      DATABASE_URL: file:./data/dev.db
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4200}
+      MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-http://localhost:4201}
+      BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://localhost:3000}
+    volumes:
+      - backend-data:/app/apps/backend/data
+
+  public:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        APP: public
+        PORT: "4200"
+        PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4200}
+        MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-http://localhost:4201}
+        BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://localhost:3000}
+    ports:
+      - "4200:4200"
+
+  members:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      args:
+        APP: members
+        PORT: "4201"
+        PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://localhost:4200}
+        MEMBERS_ORIGIN: ${MEMBERS_ORIGIN:-http://localhost:4201}
+        BACKEND_ORIGIN: ${BACKEND_ORIGIN:-http://localhost:3000}
+    ports:
+      - "4201:4201"
+
+volumes:
+  backend-data:
