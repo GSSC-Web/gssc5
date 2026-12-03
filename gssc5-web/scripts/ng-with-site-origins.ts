@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 
 const appDir = process.cwd();
@@ -18,11 +19,18 @@ const defines =
         return `--define=GSSC_${slot}_ORIGIN=${JSON.stringify(value)}`;
       });
 
-const child = spawnSync("bunx", ["ng", ...ngArgs, ...defines], {
-  cwd: appDir,
-  stdio: "inherit",
-  env: process.env,
-});
+const nodeBin = process.env.GSSC_NODE_BIN?.trim();
+const child = nodeBin
+  ? spawnSync(
+      nodeBin,
+      [createRequire(path.join(appDir, "package.json")).resolve("@angular/cli/bin/ng.js"), ...ngArgs, ...defines],
+      { cwd: appDir, stdio: "inherit", env: process.env },
+    )
+  : spawnSync("bunx", ["ng", ...ngArgs, ...defines], {
+      cwd: appDir,
+      stdio: "inherit",
+      env: process.env,
+    });
 process.exit(child.status ?? 1);
 
 function pickedOrigin(name: string): string {
