@@ -10445,7 +10445,7 @@ No high-level requirement lists the browser origins that may call the Unified Ba
 DERIVED: True
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: Site env and Docker Compose
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 
 [REQUIREMENT]
 UID: GSSC-BLLR-525
@@ -10459,7 +10459,7 @@ The cookie is set by the backend host and sent back to that host. Public and mem
 DERIVED: False
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: Site env and Docker Compose
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-BHLR-179
