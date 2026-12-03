@@ -13706,7 +13706,7 @@ Header Public Access opens the Public Frontend. A deployment names that origin. 
 DERIVED: False
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: Site env and Docker Compose
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-MHLR-107
@@ -13724,7 +13724,7 @@ No members high-level requirement names the Unified Backend address. A named dep
 DERIVED: True
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: Site env and Docker Compose
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 
 [[/SECTION]]
 

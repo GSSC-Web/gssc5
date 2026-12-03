@@ -7715,7 +7715,7 @@ Header Login, Member Access, and the Footer Members Link all open the Member Fro
 DERIVED: False
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: Site env and Docker Compose
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 RELATIONS:
 - TYPE: Parent
   VALUE: GSSC-PHLR-2
@@ -7739,7 +7739,7 @@ No public high-level requirement names the Unified Backend address. A named depl
 DERIVED: True
 VERIFICATION_METHOD: Test
 CHANGE_DRIVER: Site env and Docker Compose
-REVIEW_STATUS: Changed
+REVIEW_STATUS: Approved
 
 [[/SECTION]]
 
