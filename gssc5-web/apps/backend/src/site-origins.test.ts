@@ -13,8 +13,20 @@ test("GSSC-BLLR-524 credentialed browser origins", () => {
   expect(origins).toContain("http://127.0.0.1:4200");
   expect(origins).toContain("http://127.0.0.1:4201");
   expect(origins).toContain("http://public.internal:8080");
+  expect(origins).toContain("https://public.internal:8080");
   expect(origins).toContain("http://members.internal:8081");
+  expect(origins).toContain("https://members.internal:8081");
   expect(origins).not.toContain("http://public.internal:8080/");
+  expect(origins).not.toContain("https://localhost:4200");
+  expect(origins).not.toContain("https://127.0.0.1:4201");
+
+  const deployed = browserOrigins({
+    PUBLIC_ORIGIN: "http://public-dev.stanislausgenealogy.org",
+    MEMBERS_ORIGIN: "http://member-dev.stanislausgenealogy.org",
+  });
+  expect(deployed).toContain("http://public-dev.stanislausgenealogy.org");
+  expect(deployed).toContain("https://public-dev.stanislausgenealogy.org");
+  expect(deployed).toContain("https://member-dev.stanislausgenealogy.org");
 });
 // @relation(GSSC-BLLR-524, scope=range_end, role=Test)
 
