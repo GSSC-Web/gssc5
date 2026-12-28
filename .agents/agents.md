@@ -1,6 +1,6 @@
 # GSSC5 agent guidelines
 
-Layout follows the [Dot Agents Protocol](https://dotagentsprotocol.com). This file is the project source of truth (not a duplicate root `AGENTS.md`).
+Layout follows the [Dot Agents Protocol](https://dotagentsprotocol.com). This file is the project source of truth; a root `AGENTS.md` is a pointer to this file.
 
 ## Overview
 
